@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course 1, Week 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/handbook.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a></div>
+<header class="band hero">
+<div class="wrap">
+<h1>Course 1, Week 1: from a straight line to gradient descent</h1>
+<p class="lede">Notes from four study sessions of the Machine Learning Specialization, merged into one path, with each idea explained once. Start with the figure: it shows the cost function and gradient descent at work on the course’s own three-point example.</p>
+
+<div class="figure" id="demo">
+ <div class="pane"><h4>The model: a line through the origin, \(f_w(x) = wx\)</h4><small>Crosses are the training data (1,1), (2,2), (3,3). Dashed lines are the errors.</small><div class="fig" id="boxL"><svg id="figL" role="img" aria-label="Training points and the current line"></svg></div></div>
+ <div class="pane"><h4>The cost: \(J(w)\) for every choice of \(w\)</h4><small>Each \(w\) is one line on the left and one point here. Dots show the path taken, and the dashed mark is the minimum, w = 1.</small><div class="fig" id="boxR"><svg id="figR" role="img" aria-label="Cost curve with gradient descent steps"></svg></div></div>
+ <div class="controls">
+  <label for="w">Set w by hand</label><input type="range" id="w" min="-0.5" max="2.5" step="0.01" value="2.4">
+  <span><label id="alab">Learning rate α</label> <span class="seg" role="group" aria-labelledby="alab"><button id="a1" data-a="0.02" aria-pressed="false">0.02 too small</button><button id="a2" data-a="0.1" aria-pressed="true">0.1 good</button><button id="a3" data-a="0.45" aria-pressed="false">0.45 too large</button></span></span>
+  <button id="step" class="primary">Take one step</button><button id="run">Run 10 steps</button><button id="reset">Reset</button>
+ </div>
+ <div class="read"><div>w<b id="rw">–</b></div><div>Cost J(w)<b id="rj">–</b></div><div>Slope dJ/dw<b id="rd">–</b></div><div>Next change to w<b id="rs">–</b></div></div>
+ <p id="status" aria-live="polite"></p>
+</div>
+</div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+<b>Week 1</b><a href="#what">What ML is</a><a href="#supervised">Supervised</a><a href="#unsupervised">Unsupervised</a><a href="#notebooks">Notebooks</a><a href="#linreg">Linear regression</a><a href="#cost">Cost function</a><a href="#gd">Gradient descent</a><a href="#alpha">Learning rate</a><a href="#gdlr">GD for regression</a><a href="#play">Try Python</a>
+</div></nav>
+
+<main>
+<section class="band" id="what"><div class="wrap sec">
+<div class="main">
+<h2>Machine learning means computers learning from examples</h2>
+<p>Arthur Samuel (1959) defined it as the <b>“field of study that gives computers the ability to learn without being explicitly programmed.”</b></p>
+<div class="ex"><b>Example.</b> In the 1950s Samuel wrote a checkers program, although he was not a strong player himself. The program played tens of thousands of games against itself. By noticing which board positions tended to lead to wins and which to losses, it learned what good and bad positions look like, and ended up playing better than Samuel. The more games it got to learn from, the better it became.</div>
+<h3>Why learn instead of programming?</h3>
+<p>Some tasks can be written as explicit rules, such as finding the shortest route from A to B in a GPS. For most interesting tasks nobody knows how to write those rules: ranking web search results, recognising speech, diagnosing disease from X-rays, driving a car. The only way we know to do them is to let the machine learn from data.</p>
+<h3>You already use it many times a day</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Where</th><th>What machine learning does</th></tr></thead><tbody>
+<tr><td>Web search (Google, Bing, Baidu)</td><td>Ranks pages, for example for “how do I make a sushi roll”</td></tr>
+<tr><td>Instagram, Snapchat</td><td>Recognises your friends in photos so you can tag them</td></tr>
+<tr><td>Streaming services</td><td>Recommends similar movies after you watch Star Wars</td></tr>
+<tr><td>Phone voice input</td><td>Turns speech into text (“Hey Siri, play a song by Rihanna”)</td></tr>
+<tr><td>Email</td><td>Flags “Congratulations, you’ve won a million dollars” as spam</td></tr>
+<tr><td>Industry</td><td>Optimises wind-turbine power, helps doctors diagnose, and inspects products on assembly lines for defects (Landing AI)</td></tr>
+</tbody></table></div>
+<h3>The big picture</h3>
+<ul>
+<li><b>Value:</b> McKinsey estimates AI and machine learning could create an extra <b>$13 trillion a year by 2030</b>. Much of it would be outside software, in retail, travel, transport, automotive and manufacturing, which is why demand for these skills is so high.</li>
+<li><b>AGI</b> (artificial general intelligence, machines as intelligent as people) is, in Andrew Ng’s view, overhyped and a long way off: perhaps 50 years, 500 years or more. Most researchers think learning algorithms, perhaps inspired by the brain, are the best route towards it.</li>
+<li><b>The specialization:</b> courses 1 and 2 cover supervised learning, the most used type and the one advancing fastest. Course 3 covers unsupervised learning, recommender systems and reinforcement learning.</li>
+<li><b>Practical advice</b> matters as much as the algorithms. Owning a state-of-the-art hammer and drill doesn’t mean you can build a three-storey house. Experienced teams sometimes spend six months on an approach that was never going to work, and the course teaches you to spot that early.</li>
+</ul>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>If Samuel’s program had played far fewer games against itself, would it be better or worse?</summary><p>Worse. In general, the more chances a learning algorithm gets to learn, the better it performs.</p></details>
+<p class="warn">The in-video quizzes are practice. Getting one wrong the first time is expected.</p>
+</aside>
+</div></section>
+
+<section class="band" id="supervised"><div class="wrap sec">
+<div class="main">
+<h2>Supervised learning learns from the right answers</h2>
+<p>A supervised learning algorithm learns a mapping from an <b>input x</b> to an <b>output y</b>. You train it on examples that include the right answer, the correct <b>label y</b>, for each input. After seeing enough pairs of x and y, it can take a brand-new x on its own and predict a reasonable y. About <b>99%</b> of the economic value that machine learning creates today comes from supervised learning.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Input x</th><th>Output y</th><th>Application</th></tr></thead><tbody>
+<tr><td>Email</td><td>Spam or not spam</td><td>Spam filtering</td></tr>
+<tr><td>Audio clip</td><td>Text transcript</td><td>Speech recognition</td></tr>
+<tr><td>English text</td><td>Spanish, Arabic, Hindi, Chinese or Japanese text</td><td>Machine translation</td></tr>
+<tr><td>Information about an ad and about you</td><td>Will you click it?</td><td>Online advertising, probably the most lucrative use</td></tr>
+<tr><td>Camera image and radar data</td><td>Positions of other cars</td><td>Self-driving car</td></tr>
+<tr><td>Photo of a phone leaving the production line</td><td>Scratch, dent or other defect?</td><td>Visual inspection in manufacturing</td></tr>
+</tbody></table></div>
+<p>There are two main types of supervised learning.</p>
+<h3>Regression predicts a number</h3>
+<p>Regression predicts a number from <b>infinitely many</b> possible values, such as a house price of 150,000, 70,000, 183,000 or anything in between.</p>
+<div class="ex"><b>Example.</b> Using house size (sq ft) and price data, a friend asks what their 750 sq ft house is worth. Fitting a <b>straight line</b> to the data suggests about <b>$150,000</b>. Fitting a <b>curve</b> suggests about <b>$200,000</b>. You don’t pick whichever gives the nicest price: later the course shows how to choose the best line or curve systematically.</div>
+<h3>Classification predicts a category</h3>
+<p>Classification predicts one of a <b>small, finite set</b> of possible outputs, called <b>classes</b> or <b>categories</b> (the two words mean the same thing).</p>
+<div class="ex"><b>Example: breast cancer detection.</b> From a tumour’s size, predict <b>benign</b> (not dangerous, label 0) or <b>malignant</b> (cancerous, label 1). On a plot, benign examples are circles (o) and malignant ones are crosses (x). There can be more than two classes, such as benign, cancer type 1 or cancer type 2, which gives three outputs.</div>
+<ul>
+<li>Categories can be non-numbers (cat or dog) or numbers like 0, 1 and 2, but never values in between like 0.5 or 1.7.</li>
+<li><b>More than one input.</b> With a patient’s <b>age</b> and <b>tumour size</b>, the algorithm finds a <b>boundary line</b> that separates malignant from benign. A new patient’s point falls on one side, which suggests the diagnosis. Real systems use many more inputs, such as clump thickness, uniformity of cell size and uniformity of cell shape.</li>
+</ul>
+<div class="tbl"><table><thead><tr><th></th><th>Regression</th><th>Classification</th></tr></thead><tbody>
+<tr><td>Predicts</td><td>A number</td><td>A category</td></tr>
+<tr><td>Possible outputs</td><td>Infinitely many</td><td>A small, limited set</td></tr>
+<tr><td>Example</td><td>House price</td><td>Benign or malignant</td></tr>
+</tbody></table></div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>What are the two common types of supervised learning?</summary><p>Regression and classification.</p></details>
+<details><summary>Predicting tomorrow’s temperature in °C: regression or classification?</summary><p>Regression, because the output is a number that can take any value.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="unsupervised"><div class="wrap sec">
+<div class="main">
+<h2>Unsupervised learning finds structure on its own</h2>
+<p>In unsupervised learning the data has <b>inputs x but no output labels y</b>. Take the same tumour data (size and age) but without saying which tumours are benign or malignant. We can’t ask for a diagnosis. Instead, the algorithm must find <b>some structure, pattern or interesting grouping</b> by itself. It is “unsupervised” because nobody gives it the right answers, but as Andrew Ng puts it, it is “just as super” as supervised learning.</p>
+<h3>Clustering groups similar data points together</h3>
+<div class="ex"><b>Google News.</b> Every day it reads hundreds of thousands of articles and groups related stories. One day the top story was “Giant panda gives birth to rare twin cubs at Japan’s oldest zoo”, and the related articles all shared the words <i>panda</i>, <i>twin</i> and <i>zoo</i>. No employee tells the algorithm which words to look for, since topics change daily. It works out the clusters itself.</div>
+<div class="ex"><b>DNA microarrays.</b> Each column is one person and each row is one gene (for eye colour, height, or even disliking broccoli or Brussels sprouts). The colours show how active each gene is. Clustering groups people into type 1, type 2 and type 3 without being told in advance what those types are.</div>
+<div class="ex"><b>Market segmentation.</b> The DeepLearning.AI team clustered its community and found three main motivations: <b>growing skills and knowledge</b>, <b>developing a career</b>, and <b>staying updated on how AI affects their field</b>.</div>
+<h3>Two more types you will meet later</h3>
+<ul>
+<li><b>Anomaly detection</b> finds unusual data points, such as unusual transactions that may signal fraud in a financial system.</li>
+<li><b>Dimensionality reduction</b> compresses a big dataset into a much smaller one while losing as little information as possible.</li>
+</ul>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Which of these is unsupervised: regression, classification or clustering?</summary><p>Clustering. Regression and classification are both supervised.</p></details>
+<details><summary>Sort these into supervised or unsupervised: spam filtering, grouping news stories, market segmentation, diagnosing diabetes.</summary><p>Supervised: spam filtering (with emails labelled spam or not) and diagnosing diabetes (like the tumour example, with labels diabetes or not). Unsupervised: grouping news stories and market segmentation.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="notebooks"><div class="wrap sec">
+<div class="main">
+<h2>Jupyter notebooks are where you run the labs</h2>
+<p>The Jupyter notebook is the tool most machine learning and data science practitioners use to write code and experiment. The course runs the same notebook environment in your browser.</p>
+<ul>
+<li><b>Optional labs:</b> you open them and run the provided code, usually without writing any yourself. They carry no marks. Running them shows you what machine learning code looks like.</li>
+<li><b>Practice labs</b> (from week 2): you write parts of the code yourself.</li>
+<li><b>Two kinds of cell:</b> a <b>markdown cell</b> holds text that explains the code, and a <b>code cell</b> holds code. <b>Shift + Enter</b> runs a code cell. It also turns a markdown cell you are editing back into formatted text.</li>
+<li><b>How to use a lab:</b> read a cell, predict what it will do, press Shift + Enter and compare. Then change the code and run it again.</li>
+<li><b>On this page:</b> every code block works like a code cell. Edit it, then press <b>Run</b> or Shift + Enter. Python runs inside your browser, so the first run takes a few seconds to download it. All the blocks share one Python session, as the cells of one notebook do. Inside a block, Tab indents; press Esc and then Tab to move on.</li>
+</ul>
+<h3>Tips from the study sessions</h3>
+<ul>
+<li>You can run a lab in the course’s browser notebook, in <b>Google Colab</b> (upload the notebook) or locally (Jupyter comes with <b>Anaconda Navigator</b>). To download it, use File → Download as → Notebook (<code>.ipynb</code>), not <code>.py</code>.</li>
+<li>Labs import helper files that sit next to the notebook. Outside the course environment you must upload those too, or you get <code>ModuleNotFoundError: No module named 'lab_utils_uni'</code>.</li>
+<li>Python is case-sensitive: <code>Print("hello")</code> fails with <code>NameError: name 'Print' is not defined</code>. Use <code>print</code>.</li>
+<li><b>Ctrl + /</b> comments or uncomments the current line.</li>
+</ul>
+</div>
+<aside class="side">
+<p class="warn">Graded quizzes allow <b>3 attempts every 24 hours</b>, so check your answers before you submit.</p>
+</aside>
+</div></section>
+
+<section class="band" id="linreg"><div class="wrap sec">
+<div class="main">
+<h2>Linear regression fits a straight line to data</h2>
+<p>Linear regression is probably the most widely used learning algorithm in the world, and most of its ideas carry over to later models. The running example predicts a house’s price from its size, using data from Portland, USA.</p>
+<div class="ex"><b>Example.</b> You are a real estate agent and your client’s house is <b>1,250 sq ft</b>. Fit a straight line to the data, go up from 1,250 to the line and across to the price axis: about <b>$220,000</b>. This is <b>supervised</b> because the data includes the right answers (actual prices). It is <b>regression</b> because the output is a number, whether 220,000, 1.5 or −333.2. Course 2 covers other regression models.</div>
+<h3>The words and symbols</h3>
+<p>The same data can be drawn as a plot (one cross per house) or written as a table (one row per house). Both show the same 47 houses.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Term</th><th>Symbol</th><th>Meaning in the housing example</th></tr></thead><tbody>
+<tr><td>Training set</td><td></td><td>The data used to train the model (your client’s house isn’t in it, because it hasn’t sold yet)</td></tr>
+<tr><td>Input variable, or feature</td><td>\(x\)</td><td>Size in sq ft</td></tr>
+<tr><td>Output variable, or target</td><td>\(y\)</td><td>Price in $1000s</td></tr>
+<tr><td>Number of training examples</td><td>\(m\)</td><td>47</td></tr>
+<tr><td>One training example</td><td>\((x, y)\)</td><td>(2104, 400)</td></tr>
+<tr><td>The i-th training example</td><td>\((x^{(i)}, y^{(i)})\)</td><td>\(x^{(1)} = 2104\), \(y^{(1)} = 400\)</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><thead><tr><th class="n">i</th><th class="n">Size x (sq ft)</th><th class="n">Price y ($1000s)</th></tr></thead><tbody>
+<tr><td class="n">1</td><td class="n">2104</td><td class="n">400</td></tr><tr><td class="n">2</td><td class="n">1416</td><td class="n">232</td></tr><tr><td class="n">3</td><td class="n">1534</td><td class="n">315</td></tr><tr><td class="n">4</td><td class="n">852</td><td class="n">178</td></tr><tr><td class="n">…</td><td class="n">…</td><td class="n">…</td></tr><tr><td class="n">47</td><td class="n">3210</td><td class="n">870</td></tr>
+</tbody></table></div>
+<h3>How the learning works</h3>
+<div class="flow"><span>Training set: features x and targets y</span><i>→</i><span>Learning algorithm</span><i>→</i><span class="f">Model f</span></div>
+<div class="flow"><span>x (feature, e.g. size)</span><i>→</i><span class="f">f</span><i>→</i><span>\(\hat{y}\) (“y-hat”, the prediction)</span></div>
+<ul>
+<li><b>f</b> is the <b>model</b>. It used to be called a “hypothesis”.</li>
+<li><b>\(\hat{y}\)</b> is the model’s <b>estimate</b>, which may or may not be right. <b>\(y\)</b> is the <b>true value</b> in the training set. For your client’s house the true price is unknown until it sells, so the model only gives \(\hat{y}\).</li>
+<li>For linear regression the model is a straight line:</li>
+</ul>
+<div class="box eq">\[ f_{w,b}(x) = wx + b \qquad\text{(often written just } f(x)\text{)} \]</div>
+<p>A line is simple and easy to work with, and it is the foundation for curves and other non-linear models later. With one input feature this is called <b>linear regression with one variable</b>, or <b>univariate linear regression</b> (“uni” means one).</p>
+<h3>Parameters w and b shape the line</h3>
+<p><b>Parameters</b> are the variables you adjust during training to improve the model. They are also called <b>coefficients</b> or <b>weights</b>. <b>w</b> is the slope and <b>b</b> is the <b>y-intercept</b>, where the line crosses the vertical axis.</p>
+<div class="tbl"><table><thead><tr><th class="n">w</th><th class="n">b</th><th>Model</th><th>What the line does</th></tr></thead><tbody>
+<tr><td class="n">0</td><td class="n">1.5</td><td>\(f(x) = 1.5\)</td><td>Flat. Always predicts 1.5, so \(\hat{y} = b\).</td></tr>
+<tr><td class="n">0.5</td><td class="n">0</td><td>\(f(x) = 0.5x\)</td><td>Passes through the origin with slope 0.5, so f(2) = 1.</td></tr>
+<tr><td class="n">0.5</td><td class="n">1</td><td>\(f(x) = 0.5x + 1\)</td><td>Crosses the vertical axis at 1, so f(2) = 2.</td></tr>
+</tbody></table></div>
+<p>Training means choosing w and b so that the prediction \(\hat{y}^{(i)} = f_{w,b}(x^{(i)})\) is close to the true \(y^{(i)}\) for all training examples.</p>
+<h3>In code (optional lab: model representation)</h3>
+<pre><code>import numpy as np
+import matplotlib.pyplot as plt
+
+x_train = np.array([1.0, 2.0])      # size in 1000 sq ft
+y_train = np.array([300.0, 500.0])  # price in $1000s
+m = x_train.shape[0]                # number of examples = 2 (rows)
+
+def compute_model_output(x, w, b):
+    m = x.shape[0]
+    f_wb = np.zeros(m)
+    for i in range(m):
+        f_wb[i] = w * x[i] + b
+    return f_wb
+
+plt.scatter(x_train, y_train, marker='x', c='r')  # red crosses
+plt.title("Housing Prices")
+plt.ylabel('Price (in 1000s of dollars)')
+plt.xlabel('Size (1000 sqft)')
+plt.show()</code></pre>
+<div class="ex"><b>Example.</b> Starting from w = 100, b = 100 the line misses both points. With <b>w = 200, b = 100</b> it hits both: 200 × 1 + 100 = 300 and 200 × 2 + 100 = 500. Then a 1,200 sq ft house gives 200 × 1.2 + 100 = <b>340</b>, or $340,000.</div>
+</div>
+<aside class="side">
+<h4>Watch out</h4>
+<p class="warn">The superscript in \(x^{(2)}\) is an <b>index</b> (the second training example), not a power. \(x^{(2)}\) is not \(x^2\).</p>
+<p class="warn"><code>x_train.shape</code> gives the array’s dimensions, so <code>x_train.shape[0]</code> picks the first one, the number of rows.</p>
+</aside>
+</div></section>
+
+<section class="band" id="cost"><div class="wrap sec">
+<div class="main">
+<h2>The cost function scores how well a line fits</h2>
+<p>To choose w and b you need a way to measure how good a line is. The <b>cost function</b> is one of the most important ideas in machine learning. It is used for linear regression and for training the most advanced AI models. Here is how it is built:</p>
+<ol>
+<li><b>Error</b> for example i is the prediction minus the target: \(\hat{y}^{(i)} - y^{(i)}\).</li>
+<li><b>Square</b> it, so that misses above and below the line both count as positive.</li>
+<li><b>Add up</b> the squared errors over all m examples, from i = 1 to m.</li>
+<li><b>Average</b> by dividing by m, so the cost doesn’t grow just because you have more data.</li>
+<li>By convention, divide by <b>2m</b> instead of m. The extra 2 only makes later calculations neater, and the cost works either way.</li>
+</ol>
+<div class="box eq">\[ J(w,b) = \frac{1}{2m}\sum_{i=1}^{m}\left(f_{w,b}\big(x^{(i)}\big) - y^{(i)}\right)^2 \qquad \text{goal: } \min_{w,b} J(w,b) \]</div>
+<p>This is the <b>squared error cost function</b>. Other applications use other cost functions, but this is by far the most common for regression. A small J means the line passes close to the data, and a large J means it is far off.</p>
+<h3>Worked example: one parameter</h3>
+<p>To make J easy to picture, set b = 0, so the model is \(f_w(x) = wx\) (a line through the origin) and J depends only on w. Use three points: (1, 1), (2, 2) and (3, 3). With m = 3, the factor \(\frac{1}{2m}\) is \(\frac16\).</p>
+<div class="tbl"><table><thead><tr><th class="n">w</th><th>Predictions at x = 1, 2, 3</th><th>Squared errors</th><th class="n">Sum</th><th class="n">J(w) = sum ÷ 6</th></tr></thead><tbody>
+<tr><td class="n">1</td><td>1, 2, 3</td><td>0, 0, 0</td><td class="n">0</td><td class="n"><b>0</b></td></tr>
+<tr><td class="n">0.5</td><td>0.5, 1, 1.5</td><td>0.25, 1, 2.25</td><td class="n">3.5</td><td class="n">≈ 0.58</td></tr>
+<tr><td class="n">0</td><td>0, 0, 0</td><td>1, 4, 9</td><td class="n">14</td><td class="n">≈ 2.33</td></tr>
+<tr><td class="n">−0.5</td><td>−0.5, −1, −1.5</td><td>2.25, 9, 20.25</td><td class="n">31.5</td><td class="n">5.25</td></tr>
+</tbody></table></div>
+<ul>
+<li>\(f_w(x)\) is a function of <b>x</b> (for a fixed w), while \(J(w)\) is a function of the <b>parameter w</b>. On the J graph the horizontal axis is w, not x.</li>
+<li>Each value of w gives <b>one line</b> on the left graph and <b>one point</b> on the J graph. Plotting many values traces out a U-shaped curve. The figure at the top shows exactly this.</li>
+<li>The best choice is the w with the smallest J, here <b>w = 1</b>, which fits the data perfectly.</li>
+</ul>
+<pre><code>import numpy as np
+
+def compute_cost(x, y, w, b):
+    m = x.shape[0]
+    cost_sum = 0
+    for i in range(m):
+        f_wb = w * x[i] + b
+        cost_sum = cost_sum + (f_wb - y[i]) ** 2
+    return (1 / (2 * m)) * cost_sum
+
+compute_cost(np.array([1, 2, 3]), np.array([1, 2, 3]), 0.5, 0)   # 0.583...</code></pre>
+<h3>With both w and b, J is a bowl</h3>
+<p>With two parameters, J(w, b) is a 3D surface shaped like a <b>soup bowl</b>, a curved dinner plate or a hammock. Each point on the floor is one choice of (w, b), and the height above it is the cost. For example, at w = −10 and b = −15 the height is J(−10, −15).</p>
+<div class="pane f3"><div class="fig3"><canvas id="c3bowl" tabindex="0" role="img" aria-label="3D surface of the cost J(w, b). Drag or use the arrow keys to turn it."></canvas></div>
+<div class="bar"><button id="bTilt" aria-pressed="true">Tilted view</button><button id="bTop" aria-pressed="false">View from above</button><button id="bRoll" class="primary">Roll downhill</button></div>
+<small>J(w, b) for the points (1,1), (2,2), (3,3) with the model \(f(x) = wx + b\). The small dot at the bottom of the bowl marks the lowest point, w = 1, b = 0. Drag to turn the bowl (arrow keys work too). Each ring joins points of equal cost. The orange dots are three different (w, b) pairs with the same cost, J = 1, so they sit on one ring.</small>
+<p class="small" id="bowlRead" aria-live="polite"></p></div>
+<p>A <b>contour plot</b> shows the same function flat, like a topographic map of a mountain such as Mount Fuji. Press <b>View from above</b>: looking straight down, the rings drawn on the bowl become a contour plot. Each ring, an <b>ellipse</b>, is a horizontal slice through the bowl: all the (w, b) pairs with the <b>same cost</b>. That is why the three orange dots, three different lines, sit on one ring. The minimum is at the <b>centre of the smallest ellipse</b>.</p>
+<p>This bowl looks more like a long valley than a round dish. It is still a bowl, just stretched out, as the course’s own plots are. <b>Roll downhill</b> previews gradient descent (next section), starting from w = 2.6, b = 1.6 with α = 0.15. It drops quickly down the steep wall, then creeps along the flat valley floor to the minimum.</p>
+<p>Different points on the housing data’s contour plot, from worst to best:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Choice</th><th>Line</th><th>Fit</th></tr></thead><tbody>
+<tr><td>w ≈ 0.06, b ≈ 50</td><td>\(f(x) = 0.06x + 50\)</td><td>Consistently underestimates prices</td></tr>
+<tr><td>w ≈ −0.15, b ≈ 800</td><td>Starts at 800 and slopes down</td><td>Far from most points, so far from the minimum</td></tr>
+<tr><td>w = 0, b ≈ 360</td><td>Flat: \(f(x) = 360\)</td><td>Less bad, but still not a good fit</td></tr>
+<tr><td>Near the centre</td><td>About \(f(x) = 0.13x + 71\)</td><td>Good fit. Its sum of squared errors is close to the smallest possible.</td></tr>
+</tbody></table></div>
+<p>In the optional lab you can click anywhere on the contour plot to see that (w, b)’s line and its dot on the 3D surface, and rotate the 3D plot with your mouse. Reading the best w and b off a plot by hand isn’t a good method, though, and it won’t work for complex models. You need an algorithm that finds them automatically: <b>gradient descent</b>.</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>For linear regression you find w and b that make J(w, b) very close to 0. What can you conclude?</summary><p>Those values of w and b make the model fit the training set really well.</p></details>
+<details><summary>In \(f(x) = wx + b\), what are the inputs or features fed into the model?</summary><p>x. w and b are parameters, and y is the target the model tries to predict.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="gd"><div class="wrap sec">
+<div class="main">
+<h2>Gradient descent walks downhill to the lowest cost</h2>
+<p>Gradient descent is one of the most important algorithms in machine learning. It trains linear regression and also the largest deep learning (neural network) models. It can minimise <b>any</b> function, including a cost with many parameters, \(J(w_1, \dots, w_n, b)\).</p>
+<ol>
+<li>Start with a guess for w and b. For linear regression the starting point barely matters, and <b>w = 0, b = 0</b> is common.</li>
+<li>Change w and b a little to reduce J.</li>
+<li>Repeat until J settles at or near a minimum.</li>
+</ol>
+<div class="ex"><b>The hill analogy.</b> Picture the J surface as a hilly park or golf course, where hills are high cost and valleys are low cost. Standing on a hill, you turn all the way round and ask: if I take one tiny baby step, which direction takes me downhill fastest? That is the direction of <b>steepest descent</b>. Take the step, look around again, step again, and so on until you reach the bottom of a valley, a <b>local minimum</b>.</div>
+<p>Start a couple of steps to the right and you may end up in a <b>different valley</b>. On a bumpy surface, the local minimum you reach depends on where you start, and you won’t cross over into the other valley. Neural network costs can look like this. Linear regression’s squared error cost is always a single bowl, so it doesn’t have this problem.</p>
+<div class="pane f3"><div class="fig3"><canvas id="c3hill" tabindex="0" role="img" aria-label="A bumpy 3D cost surface with two valleys. Drag or use the arrow keys to turn it."></canvas></div>
+<div class="bar"><button id="hRoll" class="primary">Roll from A and B</button><button id="hReset">Reset</button></div>
+<small>A bumpy cost surface of the kind a neural network can have (not linear regression). Start A (w = 0.05, b = 0.35) and start B (w = 0.25, b = 0.25) are almost side by side on the central hill.</small>
+<p class="small" id="hillRead" aria-live="polite"></p></div>
+<h3>The update rule</h3>
+<div class="box eq">\[ w = w - \alpha\,\frac{\partial}{\partial w}J(w,b) \qquad\qquad b = b - \alpha\,\frac{\partial}{\partial b}J(w,b) \]</div>
+<ul>
+<li><b>“=” is assignment</b>, as in code: take the right side and store it in the left. In code, <code>a = a + 1</code> adds one to a. In maths “a = c” is a <b>truth assertion</b> (a claim that they are equal), and Python writes that test as <code>a == c</code>.</li>
+<li><b>α (alpha) is the learning rate</b>, a small positive number between 0 and 1, such as 0.01. It controls how big each downhill step is.</li>
+<li>The <b>derivative term</b> says which direction to step. Together with α it sets the step size. (Strictly it is a <i>partial</i> derivative, but the course just calls it a derivative, and you don’t need calculus to use it.)</li>
+<li><b>Repeat until convergence</b>: stop when w and b barely change with each extra step.</li>
+</ul>
+<h3>Update w and b simultaneously</h3>
+<div class="tbl"><table><thead><tr><th>Correct: simultaneous update</th><th>Incorrect</th></tr></thead><tbody><tr>
+<td><code>tmp_w = w - α·∂J/∂w(w, b)</code><br><code>tmp_b = b - α·∂J/∂b(w, b)</code><br><code>w = tmp_w</code><br><code>b = tmp_b</code></td>
+<td><code>tmp_w = w - α·∂J/∂w(w, b)</code><br><code>w = tmp_w</code>  ← w changed too early<br><code>tmp_b = b - α·∂J/∂b(w, b)</code>  ← uses the new w<br><code>b = tmp_b</code></td>
+</tr></tbody></table></div>
+<div class="ex"><b>Worked example.</b> Data (1,1), (2,2), (3,3), starting from w = 0, b = 0, with α = 0.1. At the start, ∂J/∂w = −4.67 and ∂J/∂b = −2.<br><b>Correct:</b> w = 0 − 0.1 × (−4.67) = <b>0.467</b> and b = 0 − 0.1 × (−2) = <b>0.2</b>.<br><b>Incorrect:</b> w becomes 0.467 first. ∂J/∂b recomputed with that new w is −1.07, so b = <b>0.107</b>. You end up somewhere different.</div>
+<p>Non-simultaneous updates may roughly work, but that is really a different algorithm with different properties. When people say gradient descent, they mean the simultaneous version.</p>
+<h3>Why the derivative points the right way</h3>
+<p>Use one parameter: \(w = w - \alpha\frac{d}{dw}J(w)\). The derivative at a point is the <b>slope of the tangent line</b>, the straight line that just touches the curve there. Draw a small triangle under it: slope = height ÷ width.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Where you start</th><th>Slope</th><th>Update</th><th>Result</th></tr></thead><tbody>
+<tr><td>Right of the minimum (tangent points up and to the right)</td><td>Positive, e.g. 2 ÷ 1 = 2</td><td>w − α × (positive)</td><td>w gets <b>smaller</b> and moves left, downhill</td></tr>
+<tr><td>Left of the minimum (tangent points down and to the right)</td><td>Negative, e.g. −2 ÷ 1 = −2</td><td>w − α × (negative) = w + something</td><td>w gets <b>larger</b> and moves right, downhill</td></tr>
+</tbody></table></div>
+<p>Either way, w moves towards the minimum. Try both in the figure at the top: drag w to the left of 1, then take a step.</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>After one update step the derivative term is negative (less than 0). What happens to w?</summary><p>w increases. Subtracting α times a negative number adds to w, moving it right towards the minimum.</p></details>
+<p class="warn">The learning rate is always positive, so the sign of the derivative alone decides which way w moves.</p>
+</aside>
+</div></section>
+
+<section class="band" id="alpha"><div class="wrap sec">
+<div class="main">
+<h2>The learning rate sets the step size</h2>
+<p>The choice of α has a big effect on how efficient gradient descent is. If it is badly chosen, gradient descent may not work at all.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Case</th><th>What happens</th></tr></thead><tbody>
+<tr><td><b>α too small</b> (e.g. 0.0000001)</td><td>Each step is a tiny baby step. The cost does go down, but very slowly, and it takes a huge number of steps to get near the minimum.</td></tr>
+<tr><td><b>α too large</b></td><td>A giant step jumps right past the minimum to the other side, and the cost can go <b>up</b>. The next step overshoots again, further each time: gradient descent may <b>fail to converge</b> and even <b>diverge</b>.</td></tr>
+<tr><td><b>Already at a minimum</b></td><td>The tangent is flat, so the slope is 0 and w = w − α × 0 = w. For example, w = 5 with α = 0.1 stays 5. Gradient descent leaves a minimum alone.</td></tr>
+</tbody></table></div>
+<h3>A fixed α still settles at the minimum</h3>
+<p>Near a minimum the curve flattens, so the derivative gets smaller, and so do the steps, even though α stays the same. You don’t need to shrink α by hand.</p>
+<div class="ex"><b>Worked example</b> with the three-point data (1,1), (2,2), (3,3), where \(\frac{d}{dw}J = \frac{14}{3}(w-1)\). Starting at w = 0 with α = 0.1, w goes 0 → <b>0.467</b> → <b>0.716</b> → <b>0.848</b> → … The steps shrink on their own: 0.467, then 0.249, then 0.133.<br>To get within 0.01 of the best value (w = 1): α = 0.1 needs about <b>8 steps</b> and α = 0.02 about <b>47</b>. With α = 0.45 the distance from 1 <b>grows</b> each step (1 → 1.1 → 1.21 …), so it never gets there.</div>
+<p>You can try all three rates in the figure at the top.</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>True or false: doubling α is a technique that almost always makes gradient descent converge about twice as fast.</summary><p>False. A larger α can overshoot the minimum, so the cost bounces around or grows and never converges.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="gdlr"><div class="wrap sec">
+<div class="main">
+<h2>Put together, gradient descent trains linear regression</h2>
+<p>Combine the linear regression model, the squared error cost and gradient descent, and you have your first complete learning algorithm. Working out the derivatives gives:</p>
+<div class="box eq">\[ \frac{\partial J}{\partial w} = \frac{1}{m}\sum_{i=1}^{m}\left(f_{w,b}\big(x^{(i)}\big) - y^{(i)}\right)x^{(i)} \qquad \frac{\partial J}{\partial b} = \frac{1}{m}\sum_{i=1}^{m}\left(f_{w,b}\big(x^{(i)}\big) - y^{(i)}\right) \]</div>
+<p>The two look alike, except that the one for <b>w</b> multiplies each error by \(x^{(i)}\) and the one for <b>b</b> does not. The algorithm is: <b>repeat until convergence</b>, update w and b with these derivatives, simultaneously.</p>
+<details style="margin-bottom:18px"><summary>Optional: where the formulas come from</summary><p>Substitute \(f_{w,b}(x^{(i)}) = wx^{(i)} + b\) into J and differentiate. The square brings down a 2: \(\frac{\partial}{\partial w}\frac{1}{2m}\sum(wx^{(i)}+b-y^{(i)})^2 = \frac{1}{2m}\sum 2\,(wx^{(i)}+b-y^{(i)})\,x^{(i)}\). The 2 cancels the ½, leaving \(\frac1m\). That is why the cost was defined with 2m. The b version is the same, but without the \(x^{(i)}\) at the end. You don’t need this calculus to implement gradient descent.</p></details>
+<h3>One minimum only: the cost is convex</h3>
+<p>Gradient descent can get stuck in a local minimum instead of the <b>global minimum</b>, the lowest point of all. But linear regression’s squared error cost is <b>convex</b>, a bowl shape with a single global minimum and no other local minima. So with a suitable α, gradient descent on linear regression <b>always reaches the global minimum</b>.</p>
+<h3>Watching it run</h3>
+<div class="ex"><b>Example.</b> Usually w and b start at 0. For the demonstration they start at w = −0.1, b = 900, so f(x) = −0.1x + 900. Each step moves the point on the contour plot down towards the centre, the cost falls, and the line on the data swings into place. At the global minimum the line fits well, and a 1,250 sq ft house now reads about <b>$250,000</b>.</div>
+<p>To watch the same thing in 3D, use <b>Roll downhill</b> on the bowl in the cost-function section.</p>
+<p>This version is called <b>batch gradient descent</b> because every step uses <b>all</b> m training examples (the sum from i = 1 to m). DeepLearning.AI’s newsletter <i>The Batch</i> is named after it. Other versions look at smaller subsets of the data at each step.</p>
+<pre><code>import numpy as np
+
+x_train = np.array([1.0, 2.0])      # the two houses from the first lab
+y_train = np.array([300.0, 500.0])
+
+def compute_gradient(x, y, w, b):
+    m = x.shape[0]
+    dj_dw = 0
+    dj_db = 0
+    for i in range(m):
+        err = (w * x[i] + b) - y[i]
+        dj_dw += err * x[i]
+        dj_db += err
+    return dj_dw / m, dj_db / m
+
+w, b, alpha = 0, 0, 0.01
+for step in range(10000):
+    dj_dw, dj_db = compute_gradient(x_train, y_train, w, b)  # both from the old w, b
+    w = w - alpha * dj_dw                                     # then update both
+    b = b - alpha * dj_db
+
+print(f"(w, b) found by gradient descent: ({w:.4f}, {b:.4f})")   # (199.9929, 100.0116)</code></pre>
+<p>The optional lab also plots the cost against the number of iterations (it should keep falling) and shows the path of (w, b) on the contour plot closing in on the minimum.</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>For linear regression, what is the update step for b?</summary><p>\(b = b - \alpha\frac{1}{m}\sum_{i=1}^{m}(f_{w,b}(x^{(i)}) - y^{(i)})\). The version that ends with \(x^{(i)}\) is the update for w.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="play"><div class="wrap sec">
+<div class="main">
+<h2>Try it yourself: a Python scratchpad</h2>
+<p>This block is yours to change. It runs gradient descent on the three points from the figure at the top, (1,1), (2,2) and (3,3), this time with both w and b, starting from w = 2.4, b = 0. Change the learning rate and press Run.</p>
+<pre><code>import numpy as np
+
+x = np.array([1.0, 2.0, 3.0])
+y = np.array([1.0, 2.0, 3.0])
+
+def cost(w, b):
+    return np.sum((w * x + b - y) ** 2) / (2 * len(x))
+
+w, b = 2.4, 0.0
+alpha = 0.1            # try 0.02, 0.3 and 0.4
+for step in range(1, 21):
+    err = w * x + b - y
+    dj_dw, dj_db = np.mean(err * x), np.mean(err)
+    w, b = w - alpha * dj_dw, b - alpha * dj_db     # simultaneous update
+    if step % 5 == 0:
+        print(f"step {step:2d}: w = {w:.3f}, b = {b:.3f}, J = {cost(w, b):.4f}")</code></pre>
+</div>
+<aside class="side">
+<h4>What to look for</h4>
+<p>After 20 steps:</p>
+<ul>
+<li><b>α = 0.02:</b> J is still 0.059. Too small, so progress is slow.</li>
+<li><b>α = 0.1:</b> J is 0.012.</li>
+<li><b>α = 0.3:</b> J is 0.0044, the fastest of these.</li>
+<li><b>α = 0.4:</b> J grows to about 12,000. Too large: every step overshoots and gradient descent diverges.</li>
+</ul>
+<p>Next, keep each step’s J in a list and plot it against the step number with Matplotlib.</p>
+</aside>
+</div></section>
+</main>
+<div class="pager"><a href="./">← Handbook contents</a><a href="c1w2.html">Course 1, Week 2 →</a></div>
+<footer>Written from the notes and transcripts of study sessions on 29 Nov, 2 Dec, 3 Dec and 6 Dec 2026, with formulas checked against the course slides.</footer>
+
+<script src="assets/handbook.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}});
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# What the handbook covers so far, written by the handbook writer and read by the dashboard.
+#
+# topics:    syllabus topic id -> the handbook section that explains it (page.html#section-id).
+#            A topic is ticked on the dashboard once it is listed here.
+# sessions:  one entry per study-session file in the private notes repo, oldest first.
+#            `file` is the file name in the notes repo's sessions/ folder; a file that is not
+#            listed here yet counts as a new session waiting to be written up.
+#            `topics` are the syllabus topics that session covered.
+
+topics:
+  c1w1-what: c1w1.html#what
+  c1w1-supervised: c1w1.html#supervised
+  c1w1-unsupervised: c1w1.html#unsupervised
+  c1w1-jupyter: c1w1.html#notebooks
+  c1w1-linreg: c1w1.html#linreg
+  c1w1-cost: c1w1.html#cost
+  c1w1-gd: c1w1.html#gd
+  c1w1-alpha: c1w1.html#alpha
+  c1w1-gdlr: c1w1.html#gdlr
+  c1w2-multi: c1w2.html#multi
+  c1w2-vector: c1w2.html#vector
+  c1w2-gdmulti: c1w2.html#gdmulti
+  c1w2-normal: c1w2.html#normal
+
+sessions:
+  - file: 2026-11-29.docx
+    date: 2026-11-29
+    topics: [c1w1-what, c1w1-supervised, c1w1-unsupervised, c1w1-jupyter]
+  - file: 2026-12-02.docx
+    date: 2026-12-02
+    topics: [c1w1-supervised, c1w1-linreg, c1w1-cost]
+  - file: 2026-12-03.docx
+    date: 2026-12-03
+    topics: [c1w1-cost, c1w1-gd]
+  - file: 2026-12-06.docx
+    date: 2026-12-06
+    topics: [c1w1-linreg, c1w1-cost, c1w1-gd, c1w1-alpha, c1w1-gdlr, c1w2-multi, c1w2-vector, c1w2-gdmulti, c1w2-normal]

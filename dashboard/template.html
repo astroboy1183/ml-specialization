@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ML Specialization progress</title>
+<meta name="description" content="Progress through Andrew Ng's Machine Learning Specialization, topic by topic, with every covered topic linked to its write-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a newspaper graphics desk: the finding first, then the evidence
+   IDEA a study planner's wall chart: ten weeks in three rows, filled in as they are learned
+   PICTURE the roadmap: every week a block with its share of topics covered, the current week marked
+   COLOUR ultramarine band for the finding, white / night page, vermilion only for "now"
+   TYPE Spectral 600 titles + Inter text, the handbook's pair
+   LAYOUT finding and figures in the band, roadmap under it, topics by course in tabs, then sessions and the course itself */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--muted:light-dark(#575b66,#a7aabb);--rule:light-dark(#e2e4eb,#272b40);--acc:light-dark(#1d2bd8,#8f9cff);--soft:light-dark(#eef0ff,#161a3a);--err:light-dark(#c2370c,#ff8b5e);--panel:light-dark(#f5f6f9,#14162a);--band:light-dark(#1d2bd8,#151a5e);--track:light-dark(#e6e8f2,#272b40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:8px}
+h3{font-size:20px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.small,small{font-size:14px;color:var(--muted)}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px max(5vw,16px);background:var(--band);color:#fff;font-size:14.5px}
+.topbar a{color:#fff;text-decoration:none;font-weight:500;opacity:.9}
+.topbar a:hover{opacity:1;text-decoration:underline}
+.topbar .home{font:600 16px Spectral,serif;margin-right:auto;opacity:1}
+.hero{background:var(--band);color:#fff;padding-top:clamp(20px,3vw,40px)}
+.hero h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;max-width:28ch}
+.hero .lede{max-width:68ch;margin:14px 0 26px;font-size:17px;color:rgba(255,255,255,.88)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{border:1px solid rgba(255,255,255,.32);border-radius:12px;padding:14px 16px;display:grid;gap:2px}
+.tile span{font-size:14px;color:rgba(255,255,255,.82)}
+.tile b{font:600 clamp(30px,3.4vw,40px)/1.1 Spectral,serif;font-variant-numeric:tabular-nums}
+.tile b small{font:500 16px Inter,sans-serif;color:rgba(255,255,255,.82)}
+.tile em{font-style:normal;font-size:14px;color:rgba(255,255,255,.82)}
+.roadmap{display:grid;gap:14px;margin-top:14px}
+.crow{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:stretch}
+.cname{font-size:14px;color:var(--muted);padding-top:6px}
+.cname b{display:block;font:600 19px Spectral,serif;color:var(--ink)}
+.cweeks{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.wk{display:grid;gap:6px;align-content:start;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.wk:hover{border-color:var(--acc)}
+.wk:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wk.now{border:2px solid var(--err)}
+.wn{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--muted);font-weight:500}
+.wn i{font-style:normal;color:var(--err);font-weight:600}
+.wt{font-weight:600;font-size:15px;line-height:1.3}
+.meter{display:block;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
+.meter span{display:block;height:100%;background:var(--acc);border-radius:99px}
+.wc{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.tabs button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button small{margin-left:4px}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.tabs button[aria-selected=true] small{color:var(--bg)}
+.ptitle{margin:18px 0 12px;font-size:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{border:1px solid var(--rule);border-radius:12px;padding:16px 18px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.card .cc{margin:0;font-size:14px;color:var(--muted)}
+.tl{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px}
+.tl li{position:relative;padding-left:26px;line-height:1.4;color:var(--muted)}
+.tl li::before{content:"";position:absolute;left:2px;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid var(--rule)}
+.tl li.done{color:var(--ink)}
+.tl li.done::before{background:var(--acc);border-color:var(--acc)}
+.tl li.done::after{content:"";position:absolute;left:7px;top:6px;width:4px;height:8px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tl small{margin-left:4px}
+.read{margin-top:auto;font-weight:500;font-size:15px}
+.read.none{color:var(--muted);font-weight:400}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13.5px;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.nw{white-space:nowrap}
+tr.wait td{color:var(--err)}
+.facts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0}
+.fact{border-top:3px solid var(--acc);padding-top:8px}
+.fact b{display:block;font:600 30px/1.1 Spectral,serif;font-variant-numeric:tabular-nums}
+.fact span{font-size:14px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.steps{margin:8px 0 0;padding-left:22px}
+.steps li{margin:6px 0}
+footer{padding:28px max(5vw,16px);color:var(--muted);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.crow{grid-template-columns:minmax(0,1fr);gap:8px}.facts{grid-template-columns:repeat(3,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cweeks{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:minmax(0,1fr)}table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--muted)}.stack td.n{text-align:start}}
+</style>
+</head>
+<body>
+<div class="topbar"><a class="home" href="./">Machine Learning Specialization</a><a href="handbook/">Handbook</a><a href="{{COURSE_URL}}">Course page</a></div>
+
+<header class="band hero">
+<div class="wrap">
+<h1>{{TITLE}}</h1>
+<p class="lede">Progress through {{INSTRUCTOR}}’s {{SPEC_NAME}} from {{SPEC_BY}}, tracked topic by topic. Every covered topic links to its write-up in the handbook, where you can run the code in your browser.</p>
+<div class="tiles">{{TILES}}</div>
+</div>
+</header>
+
+<main>
+<section class="band" id="roadmap"><div class="wrap">
+<h2>Ten weeks across three courses</h2>
+<p class="small">Each block is one week of the course. The bar shows the share of that week’s topics written up so far. Open a block to read that week.</p>
+<div class="roadmap">{{ROADMAP}}</div>
+</div></section>
+
+<section class="band" id="topics" style="background:var(--panel)"><div class="wrap">
+<h2>Every topic, week by week</h2>
+<p class="small">A filled circle means the topic is covered: its title links to the handbook section that explains it.</p>
+<div class="tabs" role="tablist" aria-label="Courses">{{TABS}}</div>
+{{PANELS}}
+</div></section>
+
+<section class="band" id="sessions"><div class="wrap">
+<h2>Study sessions</h2>
+<p class="small">The handbook is written from the notes of these sessions, newest first. “New” counts the topics a session covered for the first time.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Covered</th><th class="n">New</th></tr></thead><tbody>{{SESSIONS}}</tbody></table></div>
+</div></section>
+
+<section class="band" id="course" style="background:var(--panel)"><div class="wrap">
+<h2>About the course</h2>
+<div class="facts">{{FACTS}}</div>
+<div class="cols">
+<div>
+<p><b>{{SPEC_NAME}}</b>, taught by {{INSTRUCTOR}} ({{SPEC_BY}}). Level: {{LEVEL}}. Tools: {{TOOLS}}.</p>
+<p>{{APPROACH}} It does not cover {{NOT_COVERED}}.</p>
+<p><a href="{{COURSE_URL}}">See the course page</a></p>
+</div>
+<div>
+<h3>How this page stays current</h3>
+<ol class="steps">
+<li>After each study session, its notes are added to a private notes repository.</li>
+<li>The new session is written up for the handbook: each idea once, with worked examples, and checked before it is published.</li>
+<li>This dashboard and the handbook are then rebuilt automatically.</li>
+</ol>
+</div>
+</div>
+</div></section>
+</main>
+
+<footer>Last built {{BUILT}}. <a href="{{REPO_URL}}">Source on GitHub</a>.</footer>
+
+<script>
+{
+const tabs=[...document.querySelectorAll('[role=tab]')],panels=[...document.querySelectorAll('[role=tabpanel]')];
+const pick=(i,focus)=>{tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i?'true':'false');t.tabIndex=k===i?0:-1});panels.forEach((p,k)=>p.hidden=k!==i);if(focus)tabs[i].focus()};
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>pick(i));t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();pick((i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length,true)}})});
+const showWeek=()=>{const id=location.hash.slice(1);const card=id&&document.getElementById(id);const p=card&&card.closest('[role=tabpanel]');if(p){pick(panels.indexOf(p));card.scrollIntoView()}};
+const nowTab=Math.max(0,panels.findIndex(p=>p.querySelector('.tl li.done')&&[...p.querySelectorAll('.card')].some(c=>c.querySelector('li:not(.done)'))));
+pick(nowTab);showWeek();addEventListener('hashchange',showWeek);
+for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}
+}
+</script>
+</body>
+</html>

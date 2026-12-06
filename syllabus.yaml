@@ -1,0 +1,148 @@
+# Syllabus of the Machine Learning Specialization (DeepLearning.AI and Stanford Online),
+# taken from the course page. Every topic has a stable id: coverage.yaml maps ids to the
+# handbook section that explains them, and the dashboard ticks a topic once it is mapped.
+# Topic ids start with their week id (c1w1-..., c2w3-...).
+
+specialization:
+  name: Machine Learning Specialization
+  by: DeepLearning.AI and Stanford Online
+  instructor: Andrew Ng
+  url: https://www.coursera.org/specializations/machine-learning-introduction
+  level: Beginner
+  tools: [Python, NumPy, scikit-learn, TensorFlow]
+  facts:
+    - {value: "3", label: courses}
+    - {value: "10", label: weeks}
+    - {value: "~95", label: hours}
+    - {value: "151", label: videos}
+    - {value: "32", label: code examples}
+    - {value: "42", label: graded assignments}
+  approach: >-
+    You implement gradient descent, forward propagation, K-means and the rest by hand
+    before using the library version. The maths behind each method is in optional videos.
+  not_covered: data pipelines, deployment, and anything about large language models
+
+courses:
+  - id: c1
+    title: "Supervised Machine Learning: Regression and Classification"
+    weeks:
+      - id: c1w1
+        title: Introduction to machine learning
+        topics:
+          - {id: c1w1-what, title: What machine learning is and where it is used}
+          - {id: c1w1-supervised, title: "Supervised learning: regression and classification"}
+          - {id: c1w1-unsupervised, title: "Unsupervised learning: clustering, anomaly detection, dimensionality reduction"}
+          - {id: c1w1-jupyter, title: Python and Jupyter notebooks}
+          - {id: c1w1-linreg, title: The linear regression model}
+          - {id: c1w1-cost, title: "The cost function: formula, intuition and visualisation"}
+          - {id: c1w1-gd, title: Gradient descent and its intuition}
+          - {id: c1w1-alpha, title: The learning rate}
+          - {id: c1w1-gdlr, title: Gradient descent for linear regression}
+      - id: c1w2
+        title: Regression with multiple input variables
+        topics:
+          - {id: c1w2-multi, title: Multiple features}
+          - {id: c1w2-vector, title: Vectorization with NumPy}
+          - {id: c1w2-gdmulti, title: Gradient descent for multiple linear regression}
+          - {id: c1w2-normal, title: The normal equation, an alternative to gradient descent, optional: true}
+          - {id: c1w2-scaling, title: Feature scaling}
+          - {id: c1w2-convergence, title: Checking gradient descent for convergence}
+          - {id: c1w2-choose-alpha, title: Choosing the learning rate}
+          - {id: c1w2-features, title: Feature engineering}
+          - {id: c1w2-poly, title: Polynomial regression}
+          - {id: c1w2-sklearn, title: Linear regression with scikit-learn}
+          - {id: c1w2-lab, title: "Graded lab: linear regression"}
+      - id: c1w3
+        title: Classification
+        topics:
+          - {id: c1w3-logreg, title: "Logistic regression and the sigmoid function"}
+          - {id: c1w3-boundary, title: The decision boundary}
+          - {id: c1w3-loss, title: The logistic loss and cost function}
+          - {id: c1w3-gd, title: Gradient descent for logistic regression, with scikit-learn}
+          - {id: c1w3-overfit, title: Overfitting and how to address it}
+          - {id: c1w3-reg, title: Regularization for linear and logistic regression}
+          - {id: c1w3-lab, title: "Graded lab: logistic regression"}
+
+  - id: c2
+    title: Advanced Learning Algorithms
+    weeks:
+      - id: c2w1
+        title: Neural networks
+        topics:
+          - {id: c2w1-intuition, title: "Neurons and the brain: demand prediction and image recognition"}
+          - {id: c2w1-layers, title: Neural network layers and more complex networks}
+          - {id: c2w1-forward, title: "Forward propagation: making predictions"}
+          - {id: c2w1-tf, title: Inference in TensorFlow and how it represents data}
+          - {id: c2w1-scratch, title: Forward propagation from scratch in NumPy}
+          - {id: c2w1-matmul, title: Vectorization and matrix multiplication, optional: true}
+          - {id: c2w1-agi, title: Speculations on artificial general intelligence, optional: true}
+          - {id: c2w1-lab, title: "Graded lab: neural networks for binary classification"}
+      - id: c2w2
+        title: Neural network training
+        topics:
+          - {id: c2w2-train, title: Training a network in TensorFlow}
+          - {id: c2w2-activation, title: "Activation functions: ReLU, choosing one, and why they are needed"}
+          - {id: c2w2-softmax, title: Multiclass classification and softmax}
+          - {id: c2w2-softmax-impl, title: "Softmax output layer, a numerically better version, and multi-label outputs"}
+          - {id: c2w2-adam, title: "Advanced optimization: Adam"}
+          - {id: c2w2-conv, title: "Other layer types: convolutional layers"}
+          - {id: c2w2-backprop, title: "Backpropagation: derivatives and computation graphs", optional: true}
+          - {id: c2w2-lab, title: "Graded lab: neural networks for multiclass classification"}
+      - id: c2w3
+        title: Advice for applying machine learning
+        topics:
+          - {id: c2w3-eval, title: "Evaluating a model: training, cross-validation and test sets"}
+          - {id: c2w3-biasvar, title: "Bias and variance, regularization, and baseline performance"}
+          - {id: c2w3-curves, title: Learning curves, and bias and variance in neural networks}
+          - {id: c2w3-process, title: "The development loop and error analysis"}
+          - {id: c2w3-data, title: Adding data and transfer learning}
+          - {id: c2w3-cycle, title: The full cycle of a machine learning project}
+          - {id: c2w3-ethics, title: Fairness, bias and ethics}
+          - {id: c2w3-skewed, title: "Skewed datasets: precision, recall and their trade-off", optional: true}
+      - id: c2w4
+        title: Decision trees
+        topics:
+          - {id: c2w4-model, title: The decision tree model and how it learns}
+          - {id: c2w4-entropy, title: "Measuring purity: entropy"}
+          - {id: c2w4-gain, title: "Choosing a split: information gain"}
+          - {id: c2w4-features, title: One-hot encoding and continuous-valued features}
+          - {id: c2w4-regression, title: Regression trees}
+          - {id: c2w4-ensembles, title: "Tree ensembles: sampling with replacement and random forests"}
+          - {id: c2w4-xgboost, title: XGBoost}
+          - {id: c2w4-when, title: When to use decision trees or neural networks}
+          - {id: c2w4-lab, title: "Graded lab: decision trees"}
+
+  - id: c3
+    title: "Unsupervised Learning, Recommenders, Reinforcement Learning"
+    weeks:
+      - id: c3w1
+        title: Unsupervised learning
+        topics:
+          - {id: c3w1-kmeans, title: "K-means clustering: intuition and algorithm"}
+          - {id: c3w1-kmeans-opt, title: "K-means: optimization objective, initialization and choosing K"}
+          - {id: c3w1-gaussian, title: The Gaussian (normal) distribution}
+          - {id: c3w1-anomaly, title: Building and evaluating an anomaly detection system}
+          - {id: c3w1-vs-supervised, title: Anomaly detection or supervised learning, and choosing features}
+          - {id: c3w1-labs, title: "Graded labs: K-means and anomaly detection"}
+      - id: c3w2
+        title: Recommender systems
+        topics:
+          - {id: c3w2-cf, title: Collaborative filtering with per-item features}
+          - {id: c3w2-cf-algo, title: "The collaborative filtering algorithm, and binary labels"}
+          - {id: c3w2-mean, title: "Mean normalization, TensorFlow implementation and finding related items"}
+          - {id: c3w2-content, title: Content-based filtering with deep learning}
+          - {id: c3w2-large, title: Recommending from a large catalogue}
+          - {id: c3w2-ethics, title: Ethical use of recommender systems}
+          - {id: c3w2-pca, title: "Principal component analysis (PCA)"}
+      - id: c3w3
+        title: Reinforcement learning
+        topics:
+          - {id: c3w3-intro, title: "What reinforcement learning is: the Mars rover example"}
+          - {id: c3w3-return, title: The return and policies}
+          - {id: c3w3-q, title: The state-action value function}
+          - {id: c3w3-bellman, title: The Bellman equation}
+          - {id: c3w3-stochastic, title: Random (stochastic) environments}
+          - {id: c3w3-continuous, title: "Continuous state spaces: the lunar lander"}
+          - {id: c3w3-dqn, title: Learning the state-value function with a neural network}
+          - {id: c3w3-refine, title: "Refinements: ε-greedy policy, mini-batches and soft updates"}
+          - {id: c3w3-lab, title: "Graded lab: reinforcement learning"}

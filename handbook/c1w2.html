@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course 1, Week 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/handbook.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a></div>
+<header class="band hero">
+<div class="wrap">
+<h1>Course 1, Week 2: many features, vectors and faster code</h1>
+<p class="lede">Linear regression grows from one input to many: vector notation and the dot product, NumPy vectorization, gradient descent for many features, and the normal equation. The 3D figure shows a model with two features as a flat plane over the data.</p>
+</div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+<b>Week 2</b><a href="#multi">Many features</a><a href="#vector">Vectorization</a><a href="#gdmulti">GD with many features</a><a href="#normal">Normal equation</a>
+</div></nav>
+
+<main>
+<section class="band" id="multi"><div class="wrap sec">
+<div class="main">
+<h2>Many features predict better than one</h2>
+<p>Knowing the bedrooms, floors and age as well as the size gives much more to go on when predicting the price.</p>
+<div class="tbl"><table><thead><tr><th class="n">Size (sq ft) x₁</th><th class="n">Bedrooms x₂</th><th class="n">Floors x₃</th><th class="n">Age (years) x₄</th><th class="n">Price ($1000s)</th></tr></thead><tbody>
+<tr><td class="n">2104</td><td class="n">5</td><td class="n">1</td><td class="n">45</td><td class="n">460</td></tr>
+<tr><td class="n">1416</td><td class="n">3</td><td class="n">2</td><td class="n">40</td><td class="n">232</td></tr>
+<tr><td class="n">1534</td><td class="n">3</td><td class="n">2</td><td class="n">30</td><td class="n">315</td></tr>
+<tr><td class="n">852</td><td class="n">2</td><td class="n">1</td><td class="n">36</td><td class="n">178</td></tr>
+</tbody></table></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>\(x_j\)</td><td>The j-th feature, j = 1 … n</td><td>\(x_3\) = number of floors</td></tr>
+<tr><td>\(n\)</td><td>Number of features</td><td>n = 4</td></tr>
+<tr><td>\(\vec{x}^{(i)}\)</td><td>All features of the i-th example, a <b>vector</b> (list of numbers)</td><td>\(\vec{x}^{(2)} = [1416\;\;3\;\;2\;\;40]\)</td></tr>
+<tr><td>\(x_j^{(i)}\)</td><td>Feature j of example i</td><td>\(x_3^{(2)} = 2\) (floors of house 2)</td></tr>
+</tbody></table></div>
+<p>The arrow on \(\vec{x}\) is optional. It just reminds you the value is a vector and not a single number. These vectors are written as a row (a “row vector”), but that detail doesn’t matter here.</p>
+<h3>The model adds up one term per feature</h3>
+<div class="box eq">\[ f_{\vec{w},b}(\vec{x}) = w_1x_1 + w_2x_2 + \dots + w_nx_n + b \]</div>
+<div class="ex"><b>Example</b> (prices in $1000s): \(f = 0.1x_1 + 4x_2 + 10x_3 - 2x_4 + 80\). Read it as: a base price of $80,000, plus <b>$100 per sq ft</b> (0.1 × $1000), plus <b>$4,000 per bedroom</b>, plus <b>$10,000 per floor</b>, minus <b>$2,000 per year of age</b>.<br>For house 2 (1416, 3, 2, 40): 141.6 + 12 + 20 − 80 + 80 = <b>173.6</b>, or $173,600. This model is made up for illustration. House 2 actually sold for $232,000.</div>
+<h3>With two features the model is a flat plane</h3>
+<p>With one feature the model is a line through the data. With two, such as size and bedrooms, it becomes a flat <b>plane</b> above the floor of a 3D plot, and each house’s error is the vertical gap between its dot and the plane. With more features there are too many dimensions to draw, but the maths stays the same.</p>
+<div class="pane f3"><div class="fig3"><canvas id="c3plane" tabindex="0" role="img" aria-label="3D plot of four houses and the best-fit plane over size and bedrooms. Drag or use the arrow keys to turn it."></canvas></div>
+<small>The best-fit plane for the four houses in the table, using only size and bedrooms: price ≈ 0.11 × size + 50.2 × bedrooms − 29.8 (in $1000s). Four houses are far too few for a model you could trust; the plot is here to show the shape. Drag to turn it.</small></div>
+<h3>Vector notation and the dot product</h3>
+<p>Collect the weights into a vector \(\vec{w} = [w_1\;w_2\;\dots\;w_n]\) and the features into \(\vec{x} = [x_1\;x_2\;\dots\;x_n]\). b stays a single number. Then:</p>
+<div class="box eq">\[ f_{\vec{w},b}(\vec{x}) = \vec{w}\cdot\vec{x} + b, \qquad \vec{w}\cdot\vec{x} = w_1x_1 + w_2x_2 + \dots + w_nx_n \]</div>
+<p>The <b>dot product</b> multiplies matching pairs and adds the results. It is the same model as above, written more compactly. This model is called <b>multiple linear regression</b>, as opposed to univariate regression with one feature. (It is <i>not</i> called “multivariate regression”, which means something else.)</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>In the table, what is \(x_4^{(3)}\)?</summary><p>30, the age (feature 4) of the third house.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="vector"><div class="wrap sec">
+<div class="main">
+<h2>Vectorization makes code shorter and much faster</h2>
+<p>Vectorized code uses numerical linear algebra libraries like <b>NumPy</b>, by far the most used in Python and machine learning, and parallel hardware such as the CPU or a <b>GPU</b> (graphics processing unit, first built to speed up graphics).</p>
+<p>Example values with n = 3: \(\vec{w} = [1.0,\;2.5,\;-3.3]\), b = 4, \(\vec{x} = [10,\;20,\;30]\). Maths counts from 1 (\(w_1, w_2, w_3\)), but Python counts from <b>0</b>, so the values are <code>w[0]</code>, <code>w[1]</code> and <code>w[2]</code>.</p>
+<pre><code>import numpy as np
+w = np.array([1.0, 2.5, -3.3])
+b = 4
+x = np.array([10, 20, 30])
+n = 3
+
+# 1. Written out: fine for 3 features, hopeless for 100,000
+f = w[0] * x[0] + w[1] * x[1] + w[2] * x[2] + b
+print(f)                  # -35.0
+
+# 2. For loop: shorter to type, but still one multiplication at a time
+f = 0
+for j in range(0, n):     # j = 0, 1, ..., n-1  (same as range(n))
+    f = f + w[j] * x[j]
+f = f + b
+print(f)                  # -35.0
+
+# 3. Vectorized: one line, and fast
+f = np.dot(w, x) + b
+print(f)                  # -35.0</code></pre>
+<h3>Why it is faster</h3>
+<div class="lanes">
+<div class="lane"><span>For loop</span><div class="cells"><span>t0</span><span>t1</span><span>t2</span><span>t3</span><span>…</span><span>t12</span><span>t13</span><span>t14</span><span>t15</span></div></div>
+<div class="lane"><span>np.dot</span><div class="cells par"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+</div>
+<p class="small">With 16 values, the loop handles index 0 at time t0, index 1 at t1 and so on up to t15, one after another. <code>np.dot</code> multiplies all 16 pairs in one parallel step, then specialised hardware adds them up efficiently.</p>
+<div class="ex"><b>Example: a gradient descent update with 16 features.</b> Store the weights and their derivatives as arrays, <code>w = np.array([0.5, 1.3, …, 3.4])</code> and <code>d = np.array([0.3, 0.2, …, 0.4])</code>, and update every \(w_j = w_j - 0.1\,d_j\). Without vectorization: <code>for j in range(0, 16): w[j] = w[j] - 0.1 * d[j]</code>. With vectorization: <code>w = w - 0.1 * d</code>, all 16 at once. With thousands of features and large training sets, that can be the difference between a minute or two and many hours.</div>
+<h3>NumPy basics (optional lab)</h3>
+<ul>
+<li>NumPy routines allocate memory and fill arrays with values. Each array holds numbers of one type.</li>
+<li>From simple to general: <b>scalar</b> (one number) → <b>vector</b> (1-D array) → matrix (2-D) → <b>tensor</b> (any number of dimensions).</li>
+<li><code>.shape</code> gives an array’s dimensions.</li>
+<li><b>Indexing</b> picks an element by its position, starting at 0. With <code>a = np.arange(10)</code> (0 to 9), <code>a[2]</code> is <b>2</b>, the third element, and <code>a[-1]</code> is 9.</li>
+<li><b>Slicing</b> picks a subset by index: <code>a[2:7]</code> → [2 3 4 5 6], <code>a[2:7:2]</code> → [2 4 6], <code>a[3:]</code> → [3 … 9], <code>a[:3]</code> → [0 1 2].</li>
+</ul>
+<div class="ex"><b>Dot product by hand.</b> a = [1, 2, 3, 4] and b = [−1, 4, 3, 2]: 1×(−1) + 2×4 + 3×3 + 4×2 = −1 + 8 + 9 + 8 = <b>24</b>, the same as <code>np.dot(a, b)</code>. The lab also times <code>np.dot</code> against a loop on long vectors, and the vectorized version is far faster.</div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>What are the benefits of vectorization?</summary><p>All of these: the code runs faster, it is shorter, and it can use parallel hardware.</p></details>
+<p class="warn"><code>range(0, n)</code> stops at n − 1. It never includes n itself.</p>
+</aside>
+</div></section>
+
+<section class="band" id="gdmulti"><div class="wrap sec">
+<div class="main">
+<h2>Gradient descent works the same with many features</h2>
+<p>The parameters are now a vector \(\vec{w}\) (length n) and a number b. The cost \(J(\vec{w}, b)\) takes them and returns a single number. The update repeats for every weight:</p>
+<div class="box eq">\[ \text{repeat}\;\Big\{\; w_j = w_j - \alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)} \;\;(j = 1 \dots n), \qquad b = b - \alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right) \Big\} \]</div>
+<p>Compared with one feature, the error term (prediction minus target) is unchanged. w becomes \(w_j\), \(x^{(i)}\) becomes \(x_j^{(i)}\), and you update w₁ through wₙ and then b, all simultaneously. The optional lab builds this in NumPy: the model, the prediction, the cost and gradient descent.</p>
+</div>
+<aside class="side"><p class="warn">The update for b doesn’t change between one feature and many.</p></aside>
+</div></section>
+
+<section class="band" id="normal"><div class="wrap sec">
+<div class="main">
+<h2>The normal equation solves linear regression in one go</h2>
+<p>The <b>normal equation</b> is an alternative to gradient descent that works <b>only for linear regression</b>. It uses advanced linear algebra to solve for w and b all at once, with no iterations.</p>
+<ul>
+<li><b>Disadvantage:</b> it doesn’t generalise to other algorithms, such as logistic regression (next week) or neural networks.</li>
+<li><b>Disadvantage:</b> it is slow when the number of features is large (over about 10,000).</li>
+<li><b>What to know:</b> almost no practitioner implements it by hand, but a mature machine learning library may use it behind the scenes when you call linear regression. If “normal equation” comes up in a job interview, this is what it means. For most algorithms, gradient descent is the better tool.</li>
+</ul>
+<p><b>Coming next:</b> tricks that make multiple linear regression work much better (feature scaling and choosing the learning rate α) and fitting curves instead of straight lines.</p>
+</div>
+<aside class="side"></aside>
+</div></section>
+</main>
+<div class="pager"><a href="c1w1.html">← Course 1, Week 1</a><a href="./">Handbook contents</a></div>
+<footer>Written from the notes and transcript of the study session on 6 Dec 2026, with formulas checked against the course slides.</footer>
+
+<script src="assets/handbook.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}});
+</script>
+</body>
+</html>

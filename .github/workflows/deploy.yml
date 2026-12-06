@@ -1,0 +1,72 @@
+name: Build and deploy
+
+# Builds the dashboard and the handbook and publishes them to GitHub Pages.
+# Triggers:
+#   - push to main: a merged handbook pull request, or any other change here
+#   - repository_dispatch (notes-updated): the private notes repo got a new session, so the
+#     dashboard can show it as "being written up" straight away
+#   - schedule: a daily fallback in case an event is missed
+#   - workflow_dispatch: a manual run
+# The notes repo is private. With a NOTES_READ_TOKEN secret the build also reads it to find
+# sessions that aren't written up yet; without the secret it builds from coverage.yaml alone.
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [notes-updated]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NOTES_READ_TOKEN: ${{ secrets.NOTES_READ_TOKEN }}
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v7
+
+      - name: Check out the private notes
+        if: env.NOTES_READ_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: astroboy1183/ml-specialization-notes
+          token: ${{ secrets.NOTES_READ_TOKEN }}
+          path: notes
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m unittest discover -s tests
+
+      - name: Build the site
+        run: python build/build.py --out site --notes notes
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
