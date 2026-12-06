@@ -49,13 +49,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-lab.txt
 
       - name: Run tests
         run: python -m unittest discover -s tests
 
       - name: Build the site
-        run: python build/build.py --out site --notes notes
+        run: python build/build.py --out site --notes notes --lab
 
       - uses: actions/upload-pages-artifact@v5
         with:

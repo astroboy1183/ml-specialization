@@ -92,10 +92,13 @@ const run=c=>{if(busy)return;c.out.replaceChildren();c.n=0;
  try{if(!worker)startWorker()}catch(e){addText(c,'Python could not start in this viewer: '+e.message,true);return}
  busy=c;c.id=++seq;c.btn.textContent='Stop';cells.forEach(o=>{if(o!==c)o.btn.disabled=true});c.st.textContent='Starting…';
  worker.postMessage({t:'run',id:c.id,base:PYBASE,code:c.code.innerText.replace(/ /g,' ')})};
+// Each week page's code is also built into a notebook that runs in JupyterLite (build/notebooks.py).
+const NB=(m=>m?'../lab/notebooks/index.html?path='+m[1]+'.ipynb':'')(location.pathname.match(/(c\dw\d)\.html$/));
 document.querySelectorAll('pre').forEach(p=>{const code=p.querySelector('code');if(!code)return;
  code.setAttribute('contenteditable','plaintext-only');code.setAttribute('spellcheck','false');code.setAttribute('autocapitalize','off');code.setAttribute('autocorrect','off');code.setAttribute('aria-label','Python code. Edit it, then press Shift + Enter or the Run button.');
  const bar=document.createElement('div');bar.className='run';
  bar.innerHTML='<button type="button" class="primary">Run</button><button type="button" hidden>Reset code</button><span class="st" aria-live="polite"></span>';
+ if(NB){const a=document.createElement('a');a.className='nb';a.href=NB;a.textContent='Open as a notebook';bar.appendChild(a)}
  const out=document.createElement('div');out.className='out';out.setAttribute('aria-live','polite');
  p.after(bar,out);
  const c={code,btn:bar.children[0],reset:bar.children[1],st:bar.children[2],out,orig:code.textContent,id:0,n:0};cells.push(c);

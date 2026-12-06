@@ -3,6 +3,12 @@
 # handbook section that explains them, and the dashboard ticks a topic once it is mapped.
 # Topic ids start with their week id (c1w1-..., c2w3-...).
 
+# Who is taking the course and built this site, named on the dashboard. The privacy test
+# allows this name here and nowhere else: the handbook never names anyone.
+owner:
+  name: Jayanth Appalla
+  url: https://jayanthappalla.com/
+
 specialization:
   name: Machine Learning Specialization
   by: DeepLearning.AI and Stanford Online

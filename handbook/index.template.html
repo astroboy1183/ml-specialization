@@ -12,7 +12,7 @@
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a></div>
+<div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a><a href="../lab/tree/">Notebooks</a></div>
 <header class="band hero">
 <div class="wrap">
 <h1>Machine Learning Specialization: the handbook</h1>
@@ -22,24 +22,6 @@
 <main>
 <section class="band" id="contents"><div class="wrap">
 <!--CONTENTS-->
-</div></section>
-
-<section class="band" id="fixes"><div class="wrap sec">
-<div class="main wide">
-<h2>Corrections to the session transcripts</h2>
-<p>The study sessions were transcribed automatically, and the transcripts misheard a few things. The handbook uses the correct versions, taken from the slides and the course itself.</p>
-<div class="tbl"><table class="stack"><thead><tr><th>The transcript said</th><th>Correct</th></tr></thead><tbody>
-<tr><td>“author Samuel”</td><td>Arthur Samuel (1959)</td></tr>
-<tr><td>Search on “Google, Bing or BYU”, and “leading AI at BYU”</td><td>Baidu</td></tr>
-<tr><td>“A study by McKenzie”</td><td>McKinsey</td></tr>
-<tr><td>First house is “2,014 sq ft”</td><td>2104 sq ft (on the slide)</td></tr>
-<tr><td>Quiz: “W and B very close to zero”</td><td>The cost J(w, b) is very close to zero</td></tr>
-<tr><td>“w ≈ .15, b ≈ 800”, slope .15</td><td>w ≈ −0.15: the line starts at 800 and slopes down</td></tr>
-<tr><td>“each additional bathroom adds $4,000”</td><td>Bedroom (x₂ is the number of bedrooms)</td></tr>
-<tr><td>Plot arguments “C=R”</td><td><code>marker='x', c='r'</code> (red crosses)</td></tr>
-<tr><td>“control question mark”</td><td>Ctrl + / to comment a line</td></tr>
-</tbody></table></div>
-</div>
 </div></section>
 </main>
 <footer>The handbook is rebuilt automatically after every study session. <a href="../">See progress on the dashboard</a>.</footer>

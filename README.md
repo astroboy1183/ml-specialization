@@ -9,6 +9,9 @@ Study notes and progress for Andrew Ng's
 - **Handbook:** <https://jayanthappalla.com/ml-specialization/handbook/>. One page per
   week: each idea explained once, with worked examples, interactive 3D figures, and
   Python code blocks you can edit and run in the browser (Pyodide).
+- **Notebooks:** <https://jayanthappalla.com/ml-specialization/lab/tree/>. Each week's code
+  as a Jupyter notebook, running in the browser with [JupyterLite](https://jupyterlite.readthedocs.io/).
+  Nothing to install; edits are kept in your browser.
 
 ## How it updates
 
@@ -32,16 +35,18 @@ never appear.
 | `coverage.yaml` | Which topics the handbook explains (topic id → page#section), and which sessions it was written from |
 | `handbook/` | The week pages (`c1w1.html`, …), the contents-page template, and shared CSS, JS and the Python worker |
 | `dashboard/template.html` | The dashboard page; `build/build.py` fills it in |
-| `build/build.py` | Builds `site/`: the dashboard at the root and the handbook under `handbook/` |
+| `build/build.py` | Builds `site/`: the dashboard at the root and the handbook under `handbook/`; with `--lab`, also the notebooks and JupyterLite under `lab/` |
+| `build/notebooks.py` | Turns each week page's code blocks into a notebook, so the handbook stays the only source |
 | `tools/sessions.py` | Finds session files in the notes repo and extracts their text and slides |
 | `tests/` | Checks that the syllabus, coverage and pages agree, and the privacy check |
 
 ## Build locally
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt            # requirements-lab.txt as well for --lab
 python -m unittest discover -s tests
-python build/build.py --out site            # add --notes ../ml-specialization-notes to see waiting sessions
+python build/build.py --out site            # add --notes ../ml-specialization-notes to see waiting sessions,
+                                            # and --lab to build the notebooks
 python -m http.server -d site 8000          # the code blocks need http://, not file://
 ```
 

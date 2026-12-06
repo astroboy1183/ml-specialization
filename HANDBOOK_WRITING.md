@@ -44,8 +44,8 @@ Write as a textbook, not as minutes: "The cost function measures…", never "In 
 **Accuracy.**
 
 - Check every formula, symbol and number against the slide screenshots.
-- The transcript mishears words. Correct them, and when the error would mislead a reader
-  of the notes, add a row to the corrections table in `handbook/index.template.html`.
+- The transcript mishears words. Write the correct version, taken from the slides or the
+  course, and don't mention the mistake: the handbook has no corrections list.
 - Work out every number in a worked example by running Python (`python3 -c ...`) before
   you write it down.
 
@@ -71,8 +71,11 @@ already exist in `handbook/assets/handbook.css`.
 - Tables go in `<div class="tbl">`.
 - Code goes in `<pre><code>…</code></pre>` (escape `<`, `>` and `&`). Each block must run
   on its own: import what it needs, define its data, and `print` its results. The page
-  turns every block into a runnable cell (Pyodide with NumPy and Matplotlib). Test each
-  block with `python3` first.
+  turns every block into a runnable cell (Pyodide with NumPy and Matplotlib), and the
+  build also puts the page's blocks, in order, into that week's notebook (`build/notebooks.py`),
+  under the heading of the section they sit in. Test each block with `python3` first.
+- Copy the top bar from an existing week page unchanged: it links to the dashboard, the
+  handbook contents and the notebooks.
 - Add the section to the page's nav, and update the footer's list of session dates.
 - A new week page also needs a pager: link to the previous week and to the next week
   if it exists, and fix the previous page's pager so it links to the new page.

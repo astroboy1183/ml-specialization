@@ -1,4 +1,5 @@
 """Checks that run before every build and on every handbook pull request."""
+import json
 import os
 import re
 import sys
@@ -10,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'build'))
 sys.path.insert(0, str(ROOT / 'tools'))
 import build  # noqa: E402
+import notebooks  # noqa: E402
 import sessions  # noqa: E402
 
 # The private notes repo, if it is checked out next to the site (as in CI) or given by NOTES_DIR.
@@ -54,6 +56,29 @@ class Build(unittest.TestCase):
             self.assertFalse((out / 'handbook' / 'index.template.html').exists())
 
 
+class Notebooks(unittest.TestCase):
+    """Every code block on a week page becomes a notebook cell, so each must be valid Python."""
+
+    def test_each_code_block_becomes_a_cell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            names = notebooks.build(tmp)
+            for page in sorted((ROOT / 'handbook').glob('c*w*.html')):
+                blocks = page.read_text().count('<pre><code>')
+                if not blocks:
+                    continue
+                self.assertIn(page.stem + '.ipynb', names)
+                nb = json.loads((Path(tmp) / (page.stem + '.ipynb')).read_text())
+                code = [''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code']
+                self.assertEqual(len(code), blocks, page.name)
+                for i, src in enumerate(code, 1):
+                    compile(src, f'{page.name} code block {i}', 'exec')
+                    self.assertNotRegex(src, r'&(lt|gt|amp|quot);', f'{page.name} block {i} is still escaped')
+
+    def test_week_pages_link_to_the_notebooks(self):
+        for page in (ROOT / 'handbook').glob('c*w*.html'):
+            self.assertIn('<a href="../lab/tree/">Notebooks</a>', page.read_text(), page.name)
+
+
 class SessionFiles(unittest.TestCase):
     def test_dates_from_file_names(self):
         self.assertEqual(sessions.session_date('2026-12-09.docx'), '2026-12-09')
@@ -74,7 +99,11 @@ class Privacy(unittest.TestCase):
         for path in ROOT.rglob('*'):
             rel = path.relative_to(ROOT)
             if path.is_file() and path.suffix in text and not skip & set(rel.parts):
-                hit = pattern.search(path.read_text(errors='replace'))
+                text = path.read_text(errors='replace')
+                if rel == Path('syllabus.yaml'):
+                    # The site owner is named once, on purpose, for the dashboard.
+                    text = text.replace(f'name: {build.load()[0]["owner"]["name"]}\n', '', 1)
+                hit = pattern.search(text)
                 self.assertIsNone(hit, f'{rel} contains a blocked word')
 
 

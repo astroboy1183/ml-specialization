@@ -71,6 +71,7 @@ pre code[contenteditable]{outline:none;caret-color:var(--acc)}
 pre:focus-within{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .run{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:-8px 0 10px}
 .run .st{font-size:14px;color:var(--muted)}
+.run .nb{margin-left:auto;font-size:14px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .out{margin:0 0 18px;padding:4px 0 4px 14px;border-left:3px solid var(--acc)}
 .out:empty{display:none}
