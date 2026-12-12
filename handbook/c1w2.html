@@ -16,12 +16,12 @@
 <header class="band hero">
 <div class="wrap">
 <h1>Course 1, Week 2: many features, vectors and faster code</h1>
-<p class="lede">Linear regression grows from one input to many: vector notation and the dot product, NumPy vectorization, gradient descent for many features, and the normal equation. The 3D figure shows a model with two features as a flat plane over the data.</p>
+<p class="lede">Linear regression grows from one input to many: vector notation and the dot product, NumPy vectorization, gradient descent for many features, the normal equation, and the formulas behind the graded lab. The 3D figure shows a model with two features as a flat plane over the data.</p>
 </div>
 </header>
 
 <nav aria-label="Sections"><div class="scroll">
-<b>Week 2</b><a href="#multi">Many features</a><a href="#vector">Vectorization</a><a href="#gdmulti">GD with many features</a><a href="#normal">Normal equation</a>
+<b>Week 2</b><a href="#multi">Many features</a><a href="#vector">Vectorization</a><a href="#gdmulti">GD with many features</a><a href="#normal">Normal equation</a><a href="#lab">Graded lab</a>
 </div></nav>
 
 <main>
@@ -132,9 +132,47 @@ print(f)                  # -35.0</code></pre>
 </div>
 <aside class="side"></aside>
 </div></section>
+
+<section class="band" id="lab"><div class="wrap sec">
+<div class="main">
+<h2>The graded lab builds linear regression from its formulas</h2>
+<p>The week’s graded lab fits linear regression with one feature from scratch, predicting a new restaurant’s profit from its city’s population. Two of the functions you write compute the cost and its gradient. Both formulas come from Week 1 (<a href="c1w1.html#cost">the cost function</a> and <a href="c1w1.html#gdlr">gradient descent for linear regression</a>). This section collects them in the lab’s notation and shows what each one does, example by example.</p>
+<h3>The model</h3>
+<div class="box eq">\[ f_{w,b}\big(x^{(i)}\big) = wx^{(i)} + b \]</div>
+<p>The lab counts examples from 0, as Python does, so its sums run from i = 0 to m − 1. The lectures write i = 1 to m. Both add up the same m terms.</p>
+<h3>The cost: <code>compute_cost</code></h3>
+<div class="box eq">\[ J(w,b) = \frac{1}{2m}\sum_{i=0}^{m-1}\left(f_{w,b}\big(x^{(i)}\big) - y^{(i)}\right)^2 \]</div>
+<p>For each example, predict, subtract the target and square the result. Add the squares over all m examples, then multiply the total by \(\frac{1}{2m}\).</p>
+<h3>The gradient: <code>compute_gradient</code></h3>
+<div class="box eq">\[ \begin{aligned} \frac{\partial J(w,b)}{\partial w} &amp;= \frac{1}{m}\sum_{i=0}^{m-1}\left(f_{w,b}\big(x^{(i)}\big) - y^{(i)}\right)x^{(i)} \\[4pt] \frac{\partial J(w,b)}{\partial b} &amp;= \frac{1}{m}\sum_{i=0}^{m-1}\left(f_{w,b}\big(x^{(i)}\big) - y^{(i)}\right) \end{aligned} \]</div>
+<p>Each example adds its error times \(x^{(i)}\) to the w gradient, and its error alone to the b gradient. Both sums are divided by m at the end.</p>
+<h3>Where the gradient comes from</h3>
+<p>Differentiate one term of the cost with the <b>chain rule</b>: first the outer square, then the model inside it.</p>
+<div class="box eq">\[ \begin{aligned} &amp;\frac{\partial}{\partial w}\,\frac{1}{2m}\left(wx^{(i)} + b - y^{(i)}\right)^2 \\ &amp;\quad= \frac{1}{2m}\cdot 2\left(wx^{(i)} + b - y^{(i)}\right) \\ &amp;\qquad\cdot\frac{\partial}{\partial w}\left(wx^{(i)} + b\right) \\ &amp;\quad= \frac{1}{m}\left(f_{w,b}\big(x^{(i)}\big) - y^{(i)}\right)x^{(i)} \end{aligned} \]</div>
+<p>The 2 from the square cancels the ½, which is why the cost divides by 2m. The two gradients differ only in the last factor: \(\frac{\partial}{\partial w}(wx^{(i)} + b) = x^{(i)}\), while \(\frac{\partial}{\partial b}(wx^{(i)} + b) = 1\). Adding up the terms for all m examples gives the formulas above.</p>
+<h3>Gradient descent puts them to work</h3>
+<p>Repeat until convergence:</p>
+<div class="box eq">\[ \begin{aligned} w &amp;= w - \alpha\,\frac{\partial J(w,b)}{\partial w} \\[4pt] b &amp;= b - \alpha\,\frac{\partial J(w,b)}{\partial b} \end{aligned} \]</div>
+<p>Compute both gradients from the current w and b, then update the two together (a <a href="c1w1.html#gd">simultaneous update</a>). The lab starts from w = 0 and b = 0, with α = 0.01, and runs 1,500 iterations.</p>
+<p><b>Worked example.</b> Take three made-up cities, with population x in 10,000s and profit y in $10,000s: (5, 2), (7, 4) and (10, 7), so m = 3. Start at w = 0, b = 0, which makes every prediction 0.</p>
+<div class="tbl"><table><thead><tr><th class="n">i</th><th class="n">x</th><th class="n">y</th><th class="n">f</th><th class="n">f − y</th><th class="n">(f − y)²</th><th class="n">(f − y)·x</th></tr></thead><tbody>
+<tr><td class="n">0</td><td class="n">5</td><td class="n">2</td><td class="n">0</td><td class="n">−2</td><td class="n">4</td><td class="n">−10</td></tr>
+<tr><td class="n">1</td><td class="n">7</td><td class="n">4</td><td class="n">0</td><td class="n">−4</td><td class="n">16</td><td class="n">−28</td></tr>
+<tr><td class="n">2</td><td class="n">10</td><td class="n">7</td><td class="n">0</td><td class="n">−7</td><td class="n">49</td><td class="n">−70</td></tr>
+<tr><td><b>Sum</b></td><td></td><td></td><td></td><td class="n"><b>−13</b></td><td class="n"><b>69</b></td><td class="n"><b>−108</b></td></tr>
+</tbody></table></div>
+<div class="ex"><b>From the table.</b><br><b>Cost:</b> J = 69 ÷ (2 × 3) = <b>11.5</b>.<br><b>Gradients:</b> ∂J/∂w = −108 ÷ 3 = <b>−36</b> and ∂J/∂b = −13 ÷ 3 ≈ <b>−4.33</b>. Both are negative, so both parameters need to grow.<br><b>One step</b> with α = 0.01: w = 0 − 0.01 × (−36) = <b>0.36</b> and b = 0 − 0.01 × (−4.33) ≈ <b>0.043</b>. The cost falls from 11.5 to about <b>2.23</b>.<br>These three points lie exactly on the line y = x − 3, so the minimum is J = 0 at w = 1, b = −3, where both gradients are 0.</div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Why does the gradient for w multiply each error by \(x^{(i)}\) when the gradient for b doesn’t?</summary><p>The chain rule. The derivative of \(wx^{(i)} + b\) is \(x^{(i)}\) with respect to w, and 1 with respect to b.</p></details>
+<details><summary>In the worked example both gradients are 0 at w = 1, b = −3. What does gradient descent do from there?</summary><p>Nothing. Each update subtracts α × 0, so w and b stay at the minimum.</p></details>
+<p class="warn">The cost divides by 2m, but the gradients divide by m.</p>
+</aside>
+</div></section>
 </main>
 <div class="pager"><a href="c1w1.html">← Course 1, Week 1</a><a href="./">Handbook contents</a></div>
-<footer>Written from the notes and transcript of the study session on 6 Dec 2026, with formulas checked against the course slides.</footer>
+<footer>Written from the notes and transcript of the study session on 6 Dec 2026, with formulas checked against the course slides. The graded-lab section follows the lab’s own notation.</footer>
 
 <script src="assets/handbook.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
