@@ -1,8 +1,12 @@
 name: Write up new study sessions
 
-# When the private notes repo gets a new session file, Claude Code writes it up for the
+# When the private notes repo gets a new study day (or new files in a day), Claude Code writes it up for the
 # handbook following HANDBOOK_WRITING.md, and this workflow opens a pull request with the
-# result. Nothing is published until the pull request is merged.
+# result. If the tests pass (including the privacy check), the pull request is merged and the
+# site is deployed straight away, so the dashboard and handbook update on their own.
+# To review each write-up before it goes live instead, set the repository variable
+# HANDBOOK_REVIEW to true (Settings → Secrets and variables → Actions → Variables): the pull
+# request then waits for you to merge it.
 #
 # Needs two secrets:
 #   NOTES_READ_TOKEN          read access to astroboy1183/ml-specialization-notes
@@ -18,6 +22,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
   id-token: write
 
 concurrency:
@@ -81,9 +86,13 @@ jobs:
             You are updating a public study handbook for the Machine Learning Specialization.
             Read HANDBOOK_WRITING.md in full and follow it exactly.
 
-            New study sessions to write up: ${{ steps.new.outputs.dates }}
-            Their notes and slide screenshots are in work/sessions/<date>/ (notes.txt and images/).
-            Their file names in the notes repo, for coverage.yaml: ${{ steps.new.outputs.files }}
+            Study days to write up: ${{ steps.new.outputs.dates }}
+            Each day's notes and slide screenshots are in work/sessions/<date>/: notes.txt holds
+            every file of that day (one or more meetings) under a `# FILE:` heading, and images/
+            holds their pictures. A day that is already in coverage.yaml has new files: extend
+            what is there instead of starting again.
+            The files of each day, for the `files` list in coverage.yaml (JSON, date -> files):
+            ${{ steps.new.outputs.files }}
 
             Read the existing handbook pages and coverage.yaml first, so nothing is repeated.
             Only edit files under handbook/ and coverage.yaml. Never copy anything from work/
@@ -118,4 +127,12 @@ jobs:
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "Handbook: study sessions of ${dates//,/, }" \
-            --body "Written up automatically from the session notes, following HANDBOOK_WRITING.md. Tests and the site build passed. Review the pages, then merge to publish them; the dashboard updates when this is merged."
+            --body "Written up automatically from the session notes, following HANDBOOK_WRITING.md. Tests (including the privacy check) and the site build passed."
+
+      - name: Publish
+        # Pushes made with GITHUB_TOKEN don't start other workflows, so the deploy is started
+        # explicitly (workflow_dispatch is allowed).
+        if: steps.todo.outputs.go == 'true' && vars.HANDBOOK_REVIEW != 'true'
+        run: |
+          gh pr merge "${{ steps.todo.outputs.branch }}" --squash --delete-branch
+          gh workflow run deploy.yml --ref main

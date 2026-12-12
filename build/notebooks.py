@@ -2,7 +2,8 @@
 
 Every <pre><code> block on a week page is runnable Python, so the notebook for a week is
 those blocks in page order, each after a heading that links back to its section of the
-handbook. The handbook page stays the single source: nothing here is written by hand.
+handbook. Blocks marked <pre data-run="colab"> need TensorFlow, which doesn't run in the
+browser; they get a note saying to run the notebook in Google Colab. The handbook page stays the single source: nothing here is written by hand.
 
     python build/notebooks.py --out work/notebooks
 """
@@ -23,12 +24,13 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.title = ''
-        self.blocks = []          # (section id, h2 text, h3 text or '', code)
+        self.blocks = []          # (section id, h2 text, h3 text or '', code, needs Colab)
         self.section = ''
         self.h2 = self.h3 = ''
         self._grab = None         # 'h1', 'h2', 'h3' or 'code' while inside one
         self._text = []
         self._in_pre = False
+        self._colab = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -38,6 +40,7 @@ class Page(HTMLParser):
             self._grab, self._text = tag, []
         elif tag == 'pre':
             self._in_pre = True
+            self._colab = a.get('data-run') == 'colab'
         elif tag == 'code' and self._in_pre:
             self._grab, self._text = 'code', []
 
@@ -49,7 +52,7 @@ class Page(HTMLParser):
         text = ''.join(self._text)
         self._grab = None
         if tag == 'code':
-            self.blocks.append((self.section, self.h2, self.h3, text.strip('\n')))
+            self.blocks.append((self.section, self.h2, self.h3, text.strip('\n'), self._colab))
             return
         text = ' '.join(text.split())
         if tag == 'h1':
@@ -96,10 +99,14 @@ def notebook(page_path):
         '',
         'Edits are saved in this browser only. Each heading links to the explanation in the handbook.',
     ]))]
-    for section, h2, h3, code in page.blocks:
+    for section, h2, h3, code, colab in page.blocks:
         heading = f'## [{maths(h2)}]({url}#{section})'
         if h3:
             heading += f'\n\n### {maths(h3)}'
+        if colab:
+            heading += ('\n\n*This cell needs TensorFlow, which doesn\'t run in the browser. Download '
+                        'the notebook (File → Download) and open it in [Google Colab]'
+                        '(https://colab.research.google.com/) to run it.*')
         cells += [cell('markdown', heading), cell('code', code)]
     return {
         'cells': cells,

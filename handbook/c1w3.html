@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course 1, Week 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/handbook.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a><a href="../lab/tree/">Notebooks</a></div>
+<header class="band hero">
+<div class="wrap">
+<h1>Course 1, Week 3: classification with logistic regression</h1>
+<p class="lede">Logistic regression predicts a category instead of a number. This week builds it piece by piece: the sigmoid function, the decision boundary, a new loss that keeps the cost convex, and gradient descent to train it. It ends with overfitting and regularization, which apply to every model in the course. Every figure responds to dragging, and its caption says what to try.</p>
+</div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+<b>Week 3</b><a href="#logreg">Logistic regression</a><a href="#boundary">Decision boundary</a><a href="#loss">Loss and cost</a><a href="#gd">Gradient descent</a><a href="#overfit">Overfitting</a><a href="#reg">Regularization</a>
+</div></nav>
+
+<main>
+<section class="band" id="logreg"><div class="wrap sec">
+<div class="main">
+<h2>Logistic regression predicts the probability of a class</h2>
+<p>In <a href="c1w1.html#supervised">classification</a> the output y can take only a small handful of values, instead of any number in an infinite range. Each of these questions has only two possible answers:</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Answer y</th></tr></thead><tbody>
+<tr><td>Is this email spam?</td><td>no / yes</td></tr>
+<tr><td>Is this online transaction fraudulent (was the credit card stolen)?</td><td>no / yes</td></tr>
+<tr><td>Is this tumour malignant?</td><td>no / yes</td></tr>
+</tbody></table></div>
+<p>A problem with exactly two possible outputs is called <b>binary classification</b>. The two outputs are called <b>classes</b> or <b>categories</b>; the words mean the same thing. They can be written no/yes or false/true, but the course writes them as the numbers <b>0 and 1</b>, the usual convention in computer science, because numbers fit most easily into the learning algorithms.</p>
+<ul>
+<li>The 0 class is called the <b>negative class</b> and the 1 class the <b>positive class</b>. An email that is not spam is a negative example; a spam email is a positive example.</li>
+<li>“Negative” and “positive” don’t mean bad and good. They mean the <b>absence</b> or <b>presence</b> of the thing you are looking for: spam, fraud, malignancy.</li>
+<li>Which class is called 1 is a choice. Another engineer could make the positive class “a good email” or “a healthy patient”, and the algorithm would work just as well.</li>
+</ul>
+<h3>Why linear regression is not the answer</h3>
+<p>Take eight tumours with their diameter x in cm and their label y: benign (0) at 1, 1.5, 2 and 2.5 cm, malignant (1) at 3.5, 4, 4.5 and 5 cm. You could try the algorithm you already know: fit a straight line with linear regression, then turn its output into a class with a <b>threshold</b> of 0.5.</p>
+<div class="box eq">\[ \hat{y} = \begin{cases} 1 &amp; \text{if } f_{w,b}(x) \ge 0.5 \\ 0 &amp; \text{if } f_{w,b}(x) &lt; 0.5 \end{cases} \]</div>
+<div class="ex"><b>Example.</b> The least-squares line through the eight tumours is \(f(x) = x/3 - 0.5\). It reaches 0.5 where \(x/3 = 1\), at <b>x = 3 cm</b>. Everything smaller is predicted benign and everything larger malignant, so all eight are classified correctly.<br>Now add a ninth tumour, malignant and very large: <b>15 cm</b>. It shouldn’t change anything, since a 15 cm tumour is obviously malignant and the 3 cm cut-off still separates the classes perfectly. But the least-squares line tilts to reach the new point: it becomes \(f(x) \approx 0.0723x + 0.2424\), which reaches 0.5 only at <b>x ≈ 3.56 cm</b>. The 3.5 cm tumour now gets f = 0.495 and is predicted <b>benign</b>, although it is malignant.</div>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Tumour sizes with labels 0 and 1, a straight line fitted by linear regression, and the threshold where the line crosses 0.5", "x": {"var": "s", "label": "tumour size x (cm)", "range": [0, 16]}, "y": {"label": "y", "range": [-0.5, 1.5]}, "data": {"x": [1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5], "y": [0, 0, 0, 0, 1, 1, 1, 1]}, "params": [{"name": "p", "label": "extra tumour (cm)", "min": 5.5, "max": 15.5, "step": 0.5, "value": 15, "digits": 1}], "curves": [{"f": "s/3 - 0.5", "label": "fit to the 8 tumours", "color": "muted", "dash": true, "width": 2}, {"f": "((17 + p) - 5*(24 + p)/9) / (87 + p^2 - (24 + p)^2/9) * (s - (24 + p)/9) + 5/9", "label": "fit with the extra tumour", "color": "acc"}, {"x": "p + 0.2*t", "y": "1 + 0.06*t", "t": [-1, 1], "color": "err", "width": 2.6, "n": 2}, {"x": "p + 0.2*t", "y": "1 - 0.06*t", "t": [-1, 1], "color": "err", "width": 2.6, "n": 2}], "lines": [{"y": "0.5", "label": "0.5"}, {"x": "3", "color": "muted"}, {"x": "(24 + p)/9 - (1/18) / (((17 + p) - 5*(24 + p)/9) / (87 + p^2 - (24 + p)^2/9))", "color": "acc"}], "points": [{"data": {"x": "x", "y": "y"}, "classBy": "y"}], "readout": [{"label": "Threshold, 8 tumours", "f": "3", "digits": 2}, {"label": "Threshold with the extra one", "f": "(24 + p)/9 - (1/18) / (((17 + p) - 5*(24 + p)/9) / (87 + p^2 - (24 + p)^2/9))", "digits": 2}, {"label": "Malignant predicted benign", "f": "sum(y*(1 - step((((17 + p) - 5*(24 + p)/9) / (87 + p^2 - (24 + p)^2/9) * (x - (24 + p)/9) + 5/9) - 0.5)))", "digits": 0}]}</script>
+<small>Circles are benign tumours (y = 0) and crosses malignant ones (y = 1). The grey dashed line is fitted to the eight tumours and crosses 0.5 at 3 cm (grey dashed vertical line). The blue line is fitted after adding the extra malignant tumour, the red cross on the right; its threshold is the blue vertical line. Drag the extra tumour from 5.5 cm to 15.5 cm: the threshold slides from 3.09 cm to 3.58 cm, and from 13.5 cm on, the 3.5 cm tumour is misclassified.</small></div>
+<p>The vertical line that separates the two predictions is called the <b>decision boundary</b> (next section). With linear regression, one example that should change nothing moves it. Linear regression also predicts values below 0 and above 1, which mean nothing when the answer must be 0 or 1. Sometimes it happens to work, but often it doesn’t, which is why it isn’t used for classification.</p>
+<p><b>Logistic regression</b> fixes both problems. Its output always lies between 0 and 1, and it is probably the most widely used classification algorithm in the world. Despite the word “regression” in its name, which it has for historical reasons, it is a <b>classification</b> algorithm.</p>
+<h3>The sigmoid function squeezes any number into (0, 1)</h3>
+<p>Logistic regression is built on the <b>sigmoid function</b>, also called the <b>logistic function</b>:</p>
+<div class="box eq">\[ g(z) = \frac{1}{1 + e^{-z}}, \qquad 0 &lt; g(z) &lt; 1 \]</div>
+<p>Here e ≈ 2.718 is the mathematical constant, so \(e^{-z}\) is e raised to the power −z. The input z can be any number, negative or positive.</p>
+<ul>
+<li><b>z large and positive</b>, say 100: \(e^{-100}\) is tiny, so g(z) = 1 / (1 + a tiny number), very close to <b>1</b>.</li>
+<li><b>z large and negative</b>, say −100: \(e^{100}\) is huge, so g(z) = 1 / (a giant number), very close to <b>0</b>.</li>
+<li><b>z = 0</b>: \(e^{0} = 1\), so g(0) = 1 / (1 + 1) = <b>0.5</b>. The curve crosses the vertical axis at 0.5.</li>
+</ul>
+<div class="tbl"><table><thead><tr><th class="n">z</th><th class="n">−100</th><th class="n">−3</th><th class="n">−1</th><th class="n">0</th><th class="n">1</th><th class="n">3</th><th class="n">100</th></tr></thead><tbody>
+<tr><td class="n">g(z)</td><td class="n">≈ 0</td><td class="n">0.047</td><td class="n">0.269</td><td class="n">0.5</td><td class="n">0.731</td><td class="n">0.953</td><td class="n">≈ 1</td></tr>
+</tbody></table></div>
+<p>The curve is S-shaped and symmetric: g(−z) = 1 − g(z), so g(−1) = 1 − 0.731 = 0.269.</p>
+<h3>The model works in two steps</h3>
+<p>First compute the same expression as linear regression and call it z. Then pass z through the sigmoid:</p>
+<div class="box eq">\[ z = \vec{w}\cdot\vec{x} + b, \qquad f_{\vec{w},b}(\vec{x}) = g(z) = g(\vec{w}\cdot\vec{x} + b) = \frac{1}{1 + e^{-(\vec{w}\cdot\vec{x} + b)}} \]</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th><th>Tumour example</th></tr></thead><tbody>
+<tr><td>\(\vec{x}\)</td><td>The features of one example</td><td>The diameter x in cm</td></tr>
+<tr><td>\(\vec{w}, b\)</td><td>The parameters, learned from the data</td><td>w = 3, b = −9</td></tr>
+<tr><td>\(z\)</td><td>The linear part \(\vec{w}\cdot\vec{x} + b\), any number</td><td>At x = 3.5: z = 10.5 − 9 = 1.5</td></tr>
+<tr><td>\(g\)</td><td>The sigmoid function</td><td>g(1.5) = 0.818</td></tr>
+<tr><td>\(f_{\vec{w},b}(\vec{x})\)</td><td>The model’s output, between 0 and 1</td><td>0.818</td></tr>
+</tbody></table></div>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Logistic regression curve f(x) = g(wx + b) over the eight tumours, with the 0.5 threshold", "x": {"var": "s", "label": "tumour size x (cm)", "range": [0, 6.5]}, "y": {"label": "f(x)", "range": [-0.1, 1.1]}, "data": {"x": [1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5], "y": [0, 0, 0, 0, 1, 1, 1, 1]}, "params": [{"name": "w", "label": "w", "min": 0.2, "max": 6, "step": 0.1, "value": 3, "digits": 1}, {"name": "b", "label": "b", "min": -20, "max": 0, "step": 0.5, "value": -9, "digits": 1}], "curves": [{"f": "sigmoid(w*s + b)", "label": "f(x) = g(wx + b)", "color": "acc"}], "lines": [{"y": "0.5", "label": "0.5"}, {"x": "-b/w", "color": "acc", "label": "z = 0"}], "points": [{"data": {"x": "x", "y": "y"}, "classBy": "y"}], "readout": [{"label": "f(3.5 cm)", "f": "sigmoid(3.5*w + b)", "digits": 3}, {"label": "Threshold size −b/w (cm)", "f": "-b/w", "digits": 2}, {"label": "Misclassified", "f": "sum(y*(1 - step(w*x + b)) + (1 - y)*step(w*x + b))", "digits": 0}]}</script>
+<small>The eight tumours again, with the logistic regression curve \(f(x) = g(wx + b)\). It starts with w = 3, b = −9: the curve crosses 0.5 at x = −b/w = 3 cm (blue vertical line, where z = 0), and a 3.5 cm tumour gets f = 0.818. Drag b to slide the S sideways; drag w to make it steeper or gentler. The horizontal dashed line is the 0.5 threshold.</small></div>
+<p>Unlike the straight line, this curve can’t be dragged around by the 15 cm tumour. That tumour already gets f ≈ 1, its correct answer, so it hardly affects training. Fitted with scikit-learn (see <a href="#gd">gradient descent</a>), the threshold is 3.00 cm with or without it.</p>
+<h3>Read the output as a probability</h3>
+<p>Think of \(f_{\vec{w},b}(\vec{x})\) as the model’s estimate of the <b>probability that y = 1</b> for this input. The label itself is only ever 0 or 1, never 0.7.</p>
+<div class="box eq">\[ f_{\vec{w},b}(\vec{x}) = P\big(y = 1 \,\big|\, \vec{x}; \vec{w}, b\big), \qquad P(y = 0) + P(y = 1) = 1 \]</div>
+<p>Read it as “the probability that y is 1, given the input \(\vec{x}\), with parameters \(\vec{w}\) and b”. The vertical bar means “given”, and the semicolon only says that w and b are parameters of the calculation. You will see this notation in research papers and blog posts, but you don’t need it for the course.</p>
+<div class="ex"><b>Example.</b> A patient’s tumour has size x and the model outputs \(f(x) = 0.7\). The model thinks there is a <b>70%</b> chance the tumour is malignant (y = 1). Since y must be 0 or 1, the chance it is benign is 1 − 0.7 = <b>0.3</b>, or 30%.<br>With w = 3, b = −9: a 2 cm tumour gets z = −3 and f = 0.047 (4.7% malignant), and a 3.5 cm tumour gets f = 0.818 (81.8% malignant, 18.2% benign).</div>
+<p>For a long time, much of internet advertising was driven by a slight variation of logistic regression: it decided which ad was shown to whom on some large websites, which was very lucrative.</p>
+<h3>In code (optional lab: sigmoid function)</h3>
+<p><code>np.exp(z)</code> computes \(e^{z}\) for a single number or for every element of an array at once, so the same <code>sigmoid</code> works for both.</p>
+<pre><code>import numpy as np
+
+# np.exp computes e to the power of a number, or of every element of an array
+print(np.exp(1))                        # 2.718...
+print(np.exp(np.array([1, 2, 3])))      # e^1, e^2, e^3
+
+def sigmoid(z):
+    """g(z) = 1 / (1 + e^(-z)), for a number or a NumPy array of any shape."""
+    return 1 / (1 + np.exp(-z))
+
+z = np.arange(-10, 11)                  # -10, -9, ..., 10
+np.set_printoptions(precision=3)
+print("Input z, output g(z):")
+print(np.c_[z, sigmoid(z)])             # the two arrays side by side
+
+# The model for one tumour: z = w * x + b, then f = g(z)
+w, b = 3.0, -9.0
+for x in [2.0, 3.0, 3.5]:
+    f = sigmoid(w * x + b)
+    print(f"x = {x} cm: P(malignant) = {f:.3f}, P(benign) = {1 - f:.3f}")</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Which is a classification task? (a) From a tumour’s size, decide whether it is malignant. (b) From a patient’s blood pressure, decide how many milligrams of medication to prescribe. (c) From a patient’s age and blood pressure, decide the dose in milligrams.</summary><p>(a). The answer is one of two classes. (b) and (c) predict a number, so they are regression.</p></details>
+<details><summary>If z is a large positive number, what is g(z)?</summary><p>Close to 1, because \(e^{-z}\) is close to 0, so g(z) = 1 / (1 + almost 0).</p></details>
+<details><summary>A spam filter built with logistic regression outputs f = 0.3 for an email. What is the probability that it is not spam?</summary><p>0.7. The output is P(y = 1) = 0.3, and the two probabilities add up to 1.</p></details>
+<p class="warn">Logistic regression is a classification algorithm, despite its name.</p>
+</aside>
+</div></section>
+
+<section class="band" id="boundary"><div class="wrap sec">
+<div class="main">
+<h2>The decision boundary is where z = 0</h2>
+<p>The model outputs a probability such as 0.3 or 0.7. To predict a class \(\hat{y}\), pick a threshold, usually 0.5: predict \(\hat{y} = 1\) if \(f_{\vec{w},b}(\vec{x}) \ge 0.5\) and \(\hat{y} = 0\) otherwise. Follow the chain back from f to the features:</p>
+<div class="box eq">\[ f_{\vec{w},b}(\vec{x}) \ge 0.5 \iff g(z) \ge 0.5 \iff z \ge 0 \iff \vec{w}\cdot\vec{x} + b \ge 0 \]</div>
+<p>The sigmoid is at least 0.5 exactly when its input z is on the right half of the axis. So the model predicts 1 whenever \(\vec{w}\cdot\vec{x} + b \ge 0\), and 0 whenever \(\vec{w}\cdot\vec{x} + b &lt; 0\). The <b>decision boundary</b> is the set of points where \(\vec{w}\cdot\vec{x} + b = 0\): there f = 0.5, and the model is neutral between the two classes.</p>
+<h3>Two features: the boundary is a straight line</h3>
+<p>With two features, \(z = w_1x_1 + w_2x_2 + b\). Take \(w_1 = 1\), \(w_2 = 1\) and \(b = -3\). Then z = 0 when \(x_1 + x_2 - 3 = 0\), so the decision boundary is the line</p>
+<div class="box eq">\[ x_1 + x_2 = 3 \]</div>
+<div class="ex"><b>Example.</b> At (1, 1): z = 1 + 1 − 3 = −1, f = g(−1) = 0.269, so \(\hat{y} = 0\). At (2, 2): z = 1, f = 0.731, so \(\hat{y} = 1\). At (1.5, 1.5), on the line: z = 0 and f = 0.5 exactly, which the rule f ≥ 0.5 counts as \(\hat{y} = 1\). Points above and to the right of the line are predicted 1; points below and to the left are predicted 0.</div>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D surface of f = g(x1 + x2 − 3) over the two features, with positive examples at height 1, negative examples at height 0 and the decision boundary on the floor", "x": {"var": "x1", "label": "x₁", "range": [0, 4]}, "y": {"var": "x2", "label": "x₂", "range": [0, 4]}, "z": {"label": "f(x)", "range": [0, 1]}, "N": 32, "view": {"yaw": -0.75, "pitch": 0.5}, "params": [{"name": "k", "label": "scale k", "min": 0.2, "max": 5, "step": 0.1, "value": 1, "digits": 1}], "surfaces": [{"f": "sigmoid(k*(x1 + x2 - 3))", "levels": [0.1, 0.3, 0.5, 0.7, 0.9]}], "curves": [{"x": "t", "y": "3 - t", "t": [0, 3], "z": "floor", "color": "ink", "label": "x₁ + x₂ = 3"}, {"x": "t", "y": "3 - t", "t": [0, 3], "color": "ink", "dash": true}], "points": [{"x": 0.5, "y": 2.2, "z": 0, "color": "acc", "r": 4.5}, {"x": 0.5, "y": 1.5, "z": 0, "color": "acc", "r": 4.5}, {"x": 1, "y": 1.3, "z": 0, "color": "acc", "r": 4.5}, {"x": 0.6, "y": 1, "z": 0, "color": "acc", "r": 4.5}, {"x": 1.5, "y": 0.8, "z": 0, "color": "acc", "r": 4.5}, {"x": 0.4, "y": 0.5, "z": 0, "color": "acc", "r": 4.5}, {"x": 1, "y": 0.5, "z": 0, "color": "acc", "r": 4.5}, {"x": 1.8, "y": 0.4, "z": 0, "color": "acc", "r": 4.5}, {"x": 1.3, "y": 3.2, "z": 1, "color": "err", "r": 4.5}, {"x": 1.9, "y": 3.5, "z": 1, "color": "err", "r": 4.5}, {"x": 2.5, "y": 3.6, "z": 1, "color": "err", "r": 4.5}, {"x": 2.1, "y": 2.9, "z": 1, "color": "err", "r": 4.5}, {"x": 2.9, "y": 3, "z": 1, "color": "err", "r": 4.5}, {"x": 2.2, "y": 2.3, "z": 1, "color": "err", "r": 4.5}, {"x": 3.1, "y": 2.4, "z": 1, "color": "err", "r": 4.5}, {"x": 2.8, "y": 1.8, "z": 1, "color": "err", "r": 4.5}, {"x": 3.6, "y": 1.8, "z": 1, "color": "err", "r": 4.5}, {"x": 3.1, "y": 1.2, "z": 1, "color": "err", "r": 4.5}], "readout": [{"label": "f at (1, 1)", "f": "sigmoid(k*(1 + 1 - 3))", "digits": 3}, {"label": "f at (2, 2)", "f": "sigmoid(k*(2 + 2 - 3))", "digits": 3}, {"label": "f at (1.5, 1.5)", "f": "sigmoid(k*(1.5 + 1.5 - 3))", "digits": 3}]}</script>
+<small>The model \(f = g(k(x_1 + x_2 - 3))\) as a surface over the two features, with k = 1 at the start (w₁ = w₂ = 1, b = −3). Blue dots are negative examples, drawn at height 0, and red dots positive examples, at height 1. The surface rises from 0 to 1 across the black line on the floor, the decision boundary \(x_1 + x_2 = 3\), and crosses height 0.5 right above it (dashed). Drag k: multiplying w₁, w₂ and b by the same k leaves the boundary where it is but makes the step steeper, so the model becomes more confident. At k = 3, f(1, 1) falls from 0.269 to 0.047 and f(2, 2) rises from 0.731 to 0.953.</small></div>
+<p>Looked at from above, the surface becomes a map of the plane: one side of the line is predicted 1, the other 0. Different parameters give a different line.</p>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "The plane of two features x1 and x2, shaded by the predicted probability, with the decision boundary line and the training examples", "x": {"var": "x1", "label": "x₁", "range": [0, 4]}, "y": {"var": "x2", "label": "x₂", "range": [0, 4]}, "equal": true, "data": {"p1": [0.5, 0.5, 1, 0.6, 1.5, 0.4, 1, 1.8, 1.3, 1.9, 2.5, 2.1, 2.9, 2.2, 3.1, 2.8, 3.6, 3.1], "p2": [2.2, 1.5, 1.3, 1, 0.8, 0.5, 0.5, 0.4, 3.2, 3.5, 3.6, 2.9, 3, 2.3, 2.4, 1.8, 1.8, 1.2], "cls": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}, "params": [{"name": "w1", "label": "w₁", "min": -2, "max": 3, "step": 0.1, "value": 1, "digits": 1}, {"name": "w2", "label": "w₂", "min": -2, "max": 3, "step": 0.1, "value": 1, "digits": 1}, {"name": "b", "label": "b", "min": -8, "max": 2, "step": 0.1, "value": -3, "digits": 1}], "field": {"f": "sigmoid(w1*x1 + w2*x2 + b)", "mode": "prob"}, "points": [{"data": {"x": "p1", "y": "p2"}, "classBy": "cls"}], "readout": [{"label": "Misclassified examples", "f": "sum(cls*(1 - step(w1*p1 + w2*p2 + b)) + (1 - cls)*step(w1*p1 + w2*p2 + b))", "digits": 0}]}</script>
+<small>The same examples seen from above: crosses are y = 1 and circles y = 0. The shading is the predicted probability, vermilion near 1 and blue near 0, and the black line is the decision boundary \(w_1x_1 + w_2x_2 + b = 0\). Start at w₁ = w₂ = 1, b = −3: no example is misclassified. Drag b to −2 and the line moves down-left: 5 negative examples end up on the wrong side. Drag w₂ to 0 and the boundary becomes vertical.</small></div>
+<h3>Polynomial features: curved boundaries</h3>
+<p>As with <a href="c1w2.html#poly">polynomial regression</a> in Week 2, you can give logistic regression new features such as \(x_1^2\) and \(x_2^2\):</p>
+<div class="box eq">\[ f_{\vec{w},b}(\vec{x}) = g(z) = g\big(w_1x_1^2 + w_2x_2^2 + b\big) \]</div>
+<p>With \(w_1 = w_2 = 1\) and \(b = -1\), z = 0 when \(x_1^2 + x_2^2 - 1 = 0\), so the decision boundary is the circle</p>
+<div class="box eq">\[ x_1^2 + x_2^2 = 1 \]</div>
+<p>Outside the circle \(x_1^2 + x_2^2 \ge 1\), so the model predicts 1. Inside, \(x_1^2 + x_2^2 &lt; 1\), so it predicts 0.</p>
+<div class="ex"><b>Example.</b> At (0.5, 0.5): z = 0.25 + 0.25 − 1 = −0.5, f = 0.378, so \(\hat{y} = 0\) (inside). At (1, 1): z = 1, f = 0.731, so \(\hat{y} = 1\) (outside). At the centre (0, 0): z = −1 and f = 0.269.</div>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "The plane of x1 and x2 with a circular decision boundary x1² + x2² = 1: negative examples inside, positive examples outside", "x": {"var": "x1", "label": "x₁", "range": [-2.6, 2.6]}, "y": {"var": "x2", "label": "x₂", "range": [-2, 2]}, "equal": true, "data": {"p1": [0, 0.3, -0.4, 0.5, -0.3, 0.1, 0.7, -0.7, -0.2, 0.45, -0.55, 1.3, -1.25, 0.2, -0.5, 1.0, -1.1, 1.1, -0.9, 1.5, -1.5, 0.4, 1.7, -1.8, 0.8, -0.4], "p2": [0, 0.5, 0.3, -0.3, -0.5, -0.75, 0.2, -0.1, 0.8, 0.6, 0.55, 0.4, 0.55, 1.45, -1.4, -1.05, -1.0, 1.1, 1.2, -0.3, -0.2, -1.5, 0.9, 0.9, 1.6, 1.7], "cls": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}, "params": [{"name": "w1", "label": "w₁ (on x₁²)", "min": 0, "max": 3, "step": 0.1, "value": 1, "digits": 1}, {"name": "w2", "label": "w₂ (on x₂²)", "min": 0, "max": 3, "step": 0.1, "value": 1, "digits": 1}, {"name": "b", "label": "b", "min": -4, "max": 0.5, "step": 0.1, "value": -1, "digits": 1}], "field": {"f": "sigmoid(w1*x1^2 + w2*x2^2 + b)", "mode": "prob"}, "points": [{"data": {"x": "p1", "y": "p2"}, "classBy": "cls"}], "readout": [{"label": "Misclassified examples", "f": "sum(cls*(1 - step(w1*p1^2 + w2*p2^2 + b)) + (1 - cls)*step(w1*p1^2 + w2*p2^2 + b))", "digits": 0}]}</script>
+<small>Negative examples (circles) sit near the centre and positive ones (crosses) around them. With \(z = w_1x_1^2 + w_2x_2^2 + b\) and w₁ = w₂ = 1, b = −1, the boundary is the unit circle and every example is classified correctly. Make b more negative and the circle grows: at b = −2 its radius is √2 ≈ 1.41 and 2 crosses fall inside it. Make w₁ and w₂ different and the circle becomes an ellipse.</small></div>
+<p>Higher-order terms give even more complex boundaries. With \(z = w_1x_1 + w_2x_2 + w_3x_1^2 + w_4x_1x_2 + w_5x_2^2 + b\), the boundary can be an ellipse, and with still higher powers it can take wiggly shapes. Logistic regression can therefore learn to fit fairly complex data. Without such terms, using only \(x_1, x_2, \dots, x_n\) as features, the decision boundary of logistic regression is always <b>linear</b>: a straight line, or a flat plane in more dimensions.</p>
+<pre><code>import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def predict(X, w, b, threshold=0.5):
+    f = sigmoid(X @ w + b)               # P(y = 1) for every row of X
+    return f, (f &gt;= threshold).astype(int)
+
+# A straight boundary: w1 = w2 = 1, b = -3, so the boundary is x1 + x2 = 3
+X = np.array([[1.0, 1.0], [2.0, 2.0], [1.5, 1.5], [3.0, 0.5]])
+f, y_hat = predict(X, np.array([1.0, 1.0]), -3.0)
+for x, p, yh in zip(X, f, y_hat):
+    print(f"x = {x}: z = {x[0] + x[1] - 3:+.1f}, f = {p:.3f}, prediction {yh}")
+
+# A circular boundary x1^2 + x2^2 = 1: the features are x1^2 and x2^2
+X = np.array([[0.5, 0.5], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]])
+f, y_hat = predict(X ** 2, np.array([1.0, 1.0]), -1.0)
+for x, p, yh in zip(X, f, y_hat):
+    print(f"x = {x}: f = {p:.3f}, prediction {yh}")</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>True or false: no matter which features you use, including polynomial ones, the decision boundary of logistic regression is linear.</summary><p>False. With polynomial features such as \(x_1^2\) and \(x_2^2\) it can be a circle, an ellipse or a more complex curve. It is linear only when the features are the raw \(x_1, \dots, x_n\).</p></details>
+<details><summary>A model outputs 1 if a photo shows a cat and 0 if not. For one photo it outputs g(z). Which is a reasonable rule? Predict a cat if g(z) &lt; 0.5, if g(z) ≥ 0.5, or if g(z) ≥ 0.7?</summary><p>Predict a cat if g(z) ≥ 0.5, the usual threshold.</p></details>
+<details><summary>With w₁ = w₂ = 1 and b = −3, what does the model predict at (3, 1)?</summary><p>1. z = 3 + 1 − 3 = 1 ≥ 0, so f = 0.731 ≥ 0.5.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="loss"><div class="wrap sec">
+<div class="main">
+<h2>The logistic loss makes the cost a bowl again</h2>
+<p>The cost function measures how well a set of parameters fits the training data, and gradient descent uses it to find better ones. The training set has m examples \((\vec{x}^{(i)}, y^{(i)})\), each with n features \(x_1, \dots, x_n\) and a label \(y^{(i)}\) that is 0 or 1. The model is \(f_{\vec{w},b}(\vec{x}) = 1/(1 + e^{-(\vec{w}\cdot\vec{x} + b)})\). How should you choose \(\vec{w}\) and b?</p>
+<h3>Squared error doesn’t work with the sigmoid</h3>
+<p>Linear regression used the squared error cost. Here it is with the ½ moved inside the sum, which changes nothing:</p>
+<div class="box eq">\[ J(\vec{w}, b) = \frac{1}{m}\sum_{i=1}^{m}\frac{1}{2}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)^2 \]</div>
+<p>With the straight-line model of linear regression this cost is <a href="c1w1.html#gdlr">convex</a>, a single bowl. With the sigmoid inside it, it is <b>not convex</b>: it can have flat shelves and many local minima where gradient descent gets stuck, so it is not guaranteed to find the global minimum.</p>
+<p>To see it, change two labels in the tumour data so that the classes overlap, as real data often does: the 2.5 cm tumour is malignant (1) and the 3.5 cm one benign (0). Now no threshold classifies all eight tumours correctly, and the best parameters are finite numbers.</p>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D surface of the squared error cost for logistic regression over w and b: flat shelves and a narrow valley, not a bowl", "x": {"var": "w", "label": "w", "range": [-2, 5]}, "y": {"var": "b", "label": "b", "range": [-16, 6]}, "z": {"label": "J(w,b)", "range": [0, 0.35]}, "N": 44, "view": {"yaw": -0.6, "pitch": 0.55}, "data": {"x": [1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5], "y": [0, 0, 0, 1, 0, 1, 1, 1]}, "surfaces": [{"f": "sum((sigmoid(w*x + b) - y)^2) / (2*m)", "levels": [0.07, 0.1, 0.15, 0.2, 0.24, 0.3]}], "descent": [{"from": [0, 0], "alpha": 4, "steps": 200, "label": "A"}, {"from": [4, 4], "alpha": 4, "steps": 200, "label": "B", "color": "err"}], "descentLabel": "Roll from A and B"}</script>
+<small>The squared error cost of logistic regression for the eight overlapping tumours, over w and b. It is not a bowl: a narrow valley runs diagonally, and on either side the surface flattens into shelves at J ≈ 0.25, where every prediction is near 0 or near 1 and changing w or b barely changes anything. Press <b>Roll from A and B</b> (α = 4, 200 steps). A, from w = 0, b = 0, finds the valley and reaches J = 0.062. B, from w = 4, b = 4, sits on a shelf: the slope there is almost zero, so it barely moves. Compare it with the next figures.</small></div>
+<h3>Loss on one example, cost on the whole training set</h3>
+<p>To build a better cost, look at the term inside the sum. The <b>loss</b> \(L\big(f_{\vec{w},b}(\vec{x}^{(i)}), y^{(i)}\big)\) measures how well the model does on <b>one</b> training example: it compares the prediction with the true label. The <b>cost</b> is the average loss over the <b>whole</b> training set:</p>
+<div class="box eq">\[ J(\vec{w}, b) = \frac{1}{m}\sum_{i=1}^{m} L\big(f_{\vec{w},b}(\vec{x}^{(i)}), y^{(i)}\big) \]</div>
+<p>For squared error, \(L = \frac12(f - y)^2\). Logistic regression keeps the average but uses a different loss.</p>
+<h3>The logistic loss</h3>
+<div class="box eq">\[ L\big(f_{\vec{w},b}(\vec{x}^{(i)}), y^{(i)}\big) = \begin{cases} -\log\big(f_{\vec{w},b}(\vec{x}^{(i)})\big) &amp; \text{if } y^{(i)} = 1 \\[4pt] -\log\big(1 - f_{\vec{w},b}(\vec{x}^{(i)})\big) &amp; \text{if } y^{(i)} = 0 \end{cases} \]</div>
+<p>Here log is the natural logarithm (<code>np.log</code>). Since f is always strictly between 0 and 1, both logs are negative, and the minus sign makes the loss positive.</p>
+<ul>
+<li><b>If y = 1</b>, the loss is −log f. It is 0 when f = 1 and grows as f falls. As f approaches 0, a confident wrong answer, the loss goes to <b>infinity</b>. So the loss pushes the model to predict values close to 1.</li>
+<li><b>If y = 0</b>, the loss is −log(1 − f). It is 0 when f = 0 and grows as f rises, going to infinity as f approaches 1. So the loss pushes the model to predict values close to 0.</li>
+</ul>
+<p>In both cases, the further the prediction is from the true label, the higher the loss.</p>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "The logistic loss as a function of the prediction f: −log(f) when y = 1 and −log(1 − f) when y = 0", "x": {"var": "f", "label": "prediction f", "range": [0, 1]}, "y": {"label": "loss", "range": [0, 5]}, "params": [{"name": "q", "label": "prediction f", "min": 0.01, "max": 0.99, "step": 0.01, "value": 0.7, "digits": 2}], "curves": [{"f": "-log(f)", "label": "y = 1: −log(f)", "color": "err"}, {"f": "-log(1 - f)", "label": "y = 0: −log(1 − f)", "color": "acc"}], "lines": [{"x": "q", "color": "ink"}], "readout": [{"label": "Loss if y = 1", "f": "-log(q)", "digits": 3}, {"label": "Loss if y = 0", "f": "-log(1 - q)", "digits": 3}]}</script>
+<small>The loss on one example as a function of the prediction f, which is always between 0 and 1. Vermilion: the loss when the true label is 1. Blue: the loss when it is 0. Drag the prediction: at f = 0.7 the loss is 0.357 if y = 1 but 1.204 if y = 0. Each curve shoots up as the prediction approaches the wrong answer.</small></div>
+<div class="ex"><b>Example: losses on one tumour.</b> If the tumour really is malignant (y = 1): a prediction of 0.9 costs −log 0.9 = <b>0.105</b>, a prediction of 0.5 costs <b>0.693</b>, and a prediction of 0.1, only a 10% chance of malignancy, costs <b>2.303</b>. If the tumour is benign (y = 0) but the model said 99.9% malignant (f = 0.999), the loss is −log 0.001 = <b>6.908</b>. Confident mistakes are punished hardest.</div>
+<p>With this loss, the cost becomes <b>convex</b> again, so gradient descent can reliably reach the global minimum. (The proof is beyond the course.)</p>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D surface of the logistic cost over w and b: a single smooth bowl with one minimum", "x": {"var": "w", "label": "w", "range": [-2, 5]}, "y": {"var": "b", "label": "b", "range": [-16, 6]}, "z": {"label": "J(w,b)", "range": [0, 12]}, "N": 44, "view": {"yaw": -0.6, "pitch": 0.55}, "data": {"x": [1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5], "y": [0, 0, 0, 1, 0, 1, 1, 1]}, "surfaces": [{"f": "mean(y*log(1 + exp(-(w*x + b))) + (1 - y)*log(1 + exp(w*x + b)))", "levels": [0.4, 0.5, 0.75, 1, 1.5, 2.5, 4, 6, 9]}], "floor": true, "points": [{"x": 1.652, "y": -4.956, "color": "ink", "r": 4.5}], "descent": [{"from": [0, 0], "alpha": 1, "steps": 200, "label": "A"}, {"from": [4, 4], "alpha": 1, "steps": 200, "label": "B", "color": "err"}], "descentLabel": "Roll from A and B"}</script>
+<small>The logistic cost for the same eight tumours, over the same range of w and b: one smooth bowl, stretched into a valley, with its lowest point (black dot) at w = 1.65, b = −4.96, J = 0.370. Press <b>Roll from A and B</b> (α = 1, 200 steps): from both starts, gradient descent rolls down to the bottom and stops at J = 0.371. B, which was stuck on the squared error shelf, now starts high up a steep wall. <b>View from above</b> shows the contour plot.</small></div>
+<h3>A simpler way to write the loss</h3>
+<p>Because y is always 0 or 1, the two cases can be written as one formula:</p>
+<div class="box eq">\[ L\big(f_{\vec{w},b}(\vec{x}^{(i)}), y^{(i)}\big) = -\,y^{(i)}\log\big(f_{\vec{w},b}(\vec{x}^{(i)})\big) - \big(1 - y^{(i)}\big)\log\big(1 - f_{\vec{w},b}(\vec{x}^{(i)})\big) \]</div>
+<ul>
+<li>If y = 1, then 1 − y = 0, the second term disappears, and L = −log f.</li>
+<li>If y = 0, the first term disappears, and L = −(1 − 0) log(1 − f) = −log(1 − f).</li>
+</ul>
+<p>It is the same loss, just easier to implement, because there is no need for separate cases. Putting it into the average gives the cost that almost everyone uses to train logistic regression:</p>
+<div class="box eq">\[ J(\vec{w}, b) = -\frac{1}{m}\sum_{i=1}^{m}\left[y^{(i)}\log\big(f_{\vec{w},b}(\vec{x}^{(i)})\big) + \big(1 - y^{(i)}\big)\log\big(1 - f_{\vec{w},b}(\vec{x}^{(i)})\big)\right] \]</div>
+<p>The minus sign has been moved outside the sum. Why this cost out of all possible ones? It comes from a statistical principle called <b>maximum likelihood estimation</b>, a way of finding parameters efficiently, and it has the important property of being convex. You don’t need the details of maximum likelihood for the course.</p>
+<p><b>Worked example.</b> Six examples with two features, three of each class. Take \(\vec{w} = [1, 1]\) and b = −3, the boundary \(x_1 + x_2 = 3\) from the previous section.</p>
+<div class="tbl"><table><thead><tr><th class="n">x₁</th><th class="n">x₂</th><th class="n">y</th><th class="n">z</th><th class="n">f = g(z)</th><th>Loss formula</th><th class="n">Loss</th></tr></thead><tbody>
+<tr><td class="n">0.5</td><td class="n">1.5</td><td class="n">0</td><td class="n">−1</td><td class="n">0.269</td><td>−log(1 − f)</td><td class="n">0.313</td></tr>
+<tr><td class="n">1</td><td class="n">1</td><td class="n">0</td><td class="n">−1</td><td class="n">0.269</td><td>−log(1 − f)</td><td class="n">0.313</td></tr>
+<tr><td class="n">1.5</td><td class="n">0.5</td><td class="n">0</td><td class="n">−1</td><td class="n">0.269</td><td>−log(1 − f)</td><td class="n">0.313</td></tr>
+<tr><td class="n">3</td><td class="n">0.5</td><td class="n">1</td><td class="n">0.5</td><td class="n">0.622</td><td>−log f</td><td class="n">0.474</td></tr>
+<tr><td class="n">2</td><td class="n">2</td><td class="n">1</td><td class="n">1</td><td class="n">0.731</td><td>−log f</td><td class="n">0.313</td></tr>
+<tr><td class="n">1</td><td class="n">2.5</td><td class="n">1</td><td class="n">0.5</td><td class="n">0.622</td><td>−log f</td><td class="n">0.474</td></tr>
+</tbody></table></div>
+<div class="ex"><b>From the table.</b> The six losses add up to 2.201, so J = 2.201 ÷ 6 = <b>0.367</b>. Every example is on the correct side of the boundary, but none with much confidence, so every loss is above 0. With b = −4 instead, the boundary moves to \(x_1 + x_2 = 4\), beyond two of the positive examples, and the cost rises to <b>0.504</b>. So b = −3 fits better.</div>
+<pre><code>import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+# The loss on one example, for a few predictions f
+for f in [0.9, 0.5, 0.1]:
+    print(f"f = {f}: loss {-np.log(f):.3f} if y = 1, loss {-np.log(1 - f):.3f} if y = 0")
+
+# Six examples with two features
+X_train = np.array([[0.5, 1.5], [1, 1], [1.5, 0.5], [3, 0.5], [2, 2], [1, 2.5]])
+y_train = np.array([0, 0, 0, 1, 1, 1])
+
+def compute_cost_logistic(X, y, w, b):
+    m = X.shape[0]
+    cost = 0.0
+    for i in range(m):
+        f_i = sigmoid(np.dot(X[i], w) + b)
+        cost += -y[i] * np.log(f_i) - (1 - y[i]) * np.log(1 - f_i)
+    return cost / m
+
+w = np.array([1.0, 1.0])
+print("J with b = -3:", compute_cost_logistic(X_train, y_train, w, -3.0))
+print("J with b = -4:", compute_cost_logistic(X_train, y_train, w, -4.0))</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>“Cost” and “loss” have distinct meanings in the course. Which one applies to a single training example?</summary><p>The loss. The cost is the average of the losses over the whole training set.</p></details>
+<details><summary>In the simplified loss, what does the expression become when \(y^{(i)} = 0\)?</summary><p>\(-\log\big(1 - f_{\vec{w},b}(\vec{x}^{(i)})\big)\). The first term is multiplied by y = 0 and disappears.</p></details>
+<details><summary>Why not use the squared error cost for logistic regression?</summary><p>With the sigmoid inside it, the squared error cost is not convex. It has flat regions and local minima, so gradient descent may stall or stop far from the global minimum. The logistic loss gives a convex cost.</p></details>
+<p class="warn">The model’s output f is never exactly 0 or 1, so the logs are always defined. Code can still hit log(0) when the sigmoid rounds to exactly 1.0 for large z.</p>
+</aside>
+</div></section>
+
+<section class="band" id="gd"><div class="wrap sec">
+<div class="main">
+<h2>Gradient descent trains logistic regression with familiar-looking updates</h2>
+<p>To fit the parameters, minimize the cost \(J(\vec{w}, b)\) with <a href="c1w1.html#gd">gradient descent</a>. Then, for a new patient, the model outputs the probability that the tumour is malignant. The derivatives of the logistic cost turn out to be</p>
+<div class="box eq">\[ \frac{\partial J}{\partial w_j} = \frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)}, \qquad \frac{\partial J}{\partial b} = \frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right) \]</div>
+<p>so gradient descent repeats, until convergence:</p>
+<div class="box eq">\[ \begin{aligned} w_j &amp;= w_j - \alpha\left[\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)}\right] \quad (j = 1, \dots, n) \\ b &amp;= b - \alpha\left[\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)\right] \end{aligned} \]</div>
+<p>As always, compute all the derivatives from the current parameters first, then update \(w_1, \dots, w_n\) and b <b>simultaneously</b>.</p>
+<p>These updates look exactly like the ones for <a href="c1w2.html#gdmulti">linear regression with many features</a>. They are still a different algorithm, because f is different: linear regression has \(f_{\vec{w},b}(\vec{x}) = \vec{w}\cdot\vec{x} + b\), while logistic regression has \(f_{\vec{w},b}(\vec{x}) = 1/(1 + e^{-(\vec{w}\cdot\vec{x} + b)})\).</p>
+<p><b>Worked example.</b> The six examples from the cost section, at \(\vec{w} = [1, 1]\), b = −3, where J = 0.367.</p>
+<div class="tbl"><table><thead><tr><th class="n">x₁</th><th class="n">x₂</th><th class="n">y</th><th class="n">f</th><th class="n">f − y</th><th class="n">(f − y)·x₁</th><th class="n">(f − y)·x₂</th></tr></thead><tbody>
+<tr><td class="n">0.5</td><td class="n">1.5</td><td class="n">0</td><td class="n">0.269</td><td class="n">0.269</td><td class="n">0.134</td><td class="n">0.403</td></tr>
+<tr><td class="n">1</td><td class="n">1</td><td class="n">0</td><td class="n">0.269</td><td class="n">0.269</td><td class="n">0.269</td><td class="n">0.269</td></tr>
+<tr><td class="n">1.5</td><td class="n">0.5</td><td class="n">0</td><td class="n">0.269</td><td class="n">0.269</td><td class="n">0.403</td><td class="n">0.134</td></tr>
+<tr><td class="n">3</td><td class="n">0.5</td><td class="n">1</td><td class="n">0.622</td><td class="n">−0.378</td><td class="n">−1.133</td><td class="n">−0.189</td></tr>
+<tr><td class="n">2</td><td class="n">2</td><td class="n">1</td><td class="n">0.731</td><td class="n">−0.269</td><td class="n">−0.538</td><td class="n">−0.538</td></tr>
+<tr><td class="n">1</td><td class="n">2.5</td><td class="n">1</td><td class="n">0.622</td><td class="n">−0.378</td><td class="n">−0.378</td><td class="n">−0.944</td></tr>
+<tr><td><b>Sum</b></td><td></td><td></td><td></td><td class="n"><b>−0.217</b></td><td class="n"><b>−1.241</b></td><td class="n"><b>−0.864</b></td></tr>
+</tbody></table></div>
+<div class="ex"><b>From the table.</b> Divide each sum by m = 6: \(\partial J/\partial w_1 = -0.207\), \(\partial J/\partial w_2 = -0.144\) and \(\partial J/\partial b = -0.036\). All three are negative, so all three parameters should grow, which makes the model more confident.<br><b>One step</b> with α = 0.1: \(w_1 = 1 + 0.0207 = 1.021\), \(w_2 = 1 + 0.0144 = 1.014\), b = −3 + 0.0036 = −2.996. The cost falls from 0.367 to <b>0.361</b>.</div>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "The overlapping tumour data with a logistic curve set by sliders, and live values of the cost and its two derivatives", "x": {"var": "s", "label": "tumour size x (cm)", "range": [0, 6.5]}, "y": {"label": "f(x)", "range": [-0.1, 1.1]}, "data": {"x": [1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5], "y": [0, 0, 0, 1, 0, 1, 1, 1]}, "params": [{"name": "w", "label": "w", "min": -1, "max": 4, "step": 0.05, "value": 0, "digits": 2}, {"name": "b", "label": "b", "min": -12, "max": 3, "step": 0.05, "value": 0, "digits": 2}], "curves": [{"f": "sigmoid(w*s + b)", "label": "f(x) = g(wx + b)", "color": "acc"}], "lines": [{"y": "0.5"}], "points": [{"data": {"x": "x", "y": "y"}, "classBy": "y"}], "readout": [{"label": "Cost J", "f": "mean(-y*log(sigmoid(w*x + b)) - (1 - y)*log(1 - sigmoid(w*x + b)))", "digits": 3}, {"label": "∂J/∂w", "f": "mean((sigmoid(w*x + b) - y)*x)", "digits": 3}, {"label": "∂J/∂b", "f": "mean(sigmoid(w*x + b) - y)", "digits": 3}]}</script>
+<small>Be gradient descent yourself, on the eight overlapping tumours from the cost section. The readouts are the cost and its two derivatives, computed from the formulas above for the current w and b. At w = 0, b = 0 every prediction is 0.5, J = 0.693, ∂J/∂w = −0.5 and ∂J/∂b = 0, so w should increase. Keep moving each slider against the sign of its derivative. Near w = 1.65, b = −4.95 both derivatives are about 0 and J = 0.370, the bottom of the bowl in the figure above.</small></div>
+<details style="margin-bottom:18px"><summary>Optional: where the derivatives come from</summary><p>Write the loss on one example as \(L = -y\log f - (1 - y)\log(1 - f)\) with \(f = g(z)\) and \(z = \vec{w}\cdot\vec{x} + b\). The sigmoid has a neat derivative, \(g'(z) = g(z)\big(1 - g(z)\big) = f(1 - f)\). By the chain rule,</p><p>\(\dfrac{\partial L}{\partial z} = \left(-\dfrac{y}{f} + \dfrac{1 - y}{1 - f}\right)f(1 - f) = -y(1 - f) + (1 - y)f = f - y.\)</p><p>Since \(\partial z/\partial w_j = x_j\) and \(\partial z/\partial b = 1\), the derivatives are \((f - y)x_j\) and \(f - y\). Averaging over the m examples gives the formulas above. The neat result is the reason for choosing this loss together with the sigmoid.</p></details>
+<h3>Everything from linear regression carries over</h3>
+<ul>
+<li><b>Check convergence</b> the same way: plot the cost against the number of iterations. It should go down on every iteration.</li>
+<li><b>Vectorize</b> for speed, as in <a href="c1w2.html#vector">Week 2</a>: <code>f = sigmoid(X @ w + b)</code> computes all m predictions at once, and <code>X.T @ (f - y) / m</code> gives all n derivatives \(\partial J/\partial w_j\).</li>
+<li><b>Feature scaling</b> (<a href="c1w2.html#scaling">Week 2</a>) speeds up gradient descent here too: rescale the features to similar ranges of values, such as −1 to +1.</li>
+</ul>
+<p>The optional lab computes the gradient in code, which the practice lab at the end of the week asks you to write yourself. It then runs gradient descent from w = 0, b = 0 with α = 0.1 for 10,000 iterations:</p>
+<pre><code>import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+X_train = np.array([[0.5, 1.5], [1, 1], [1.5, 0.5], [3, 0.5], [2, 2], [1, 2.5]])
+y_train = np.array([0, 0, 0, 1, 1, 1])
+
+def compute_cost(X, y, w, b):
+    f = sigmoid(X @ w + b)
+    return np.mean(-y * np.log(f) - (1 - y) * np.log(1 - f))
+
+def compute_gradient(X, y, w, b):
+    m = X.shape[0]
+    err = sigmoid(X @ w + b) - y         # f - y for every example
+    dj_dw = X.T @ err / m                # one derivative per feature
+    dj_db = np.sum(err) / m
+    return dj_dw, dj_db
+
+dj_dw, dj_db = compute_gradient(X_train, y_train, np.array([1.0, 1.0]), -3.0)
+print("at w = [1, 1], b = -3: dj_dw =", dj_dw, " dj_db =", dj_db)
+
+w, b, alpha = np.zeros(2), 0.0, 0.1
+for i in range(1, 10001):
+    dj_dw, dj_db = compute_gradient(X_train, y_train, w, b)
+    w, b = w - alpha * dj_dw, b - alpha * dj_db       # simultaneous update
+    if i in (1, 10, 100, 1000, 10000):
+        print(f"after {i:5d} iterations: cost {compute_cost(X_train, y_train, w, b):.4f}")
+print("w =", w, " b =", b)
+print("predictions:", (sigmoid(X_train @ w + b) &gt;= 0.5).astype(int))</code></pre>
+<p>These six examples can be separated perfectly by a straight line. On such data the cost can always be lowered a little more by making the weights larger, which makes the sigmoid steeper, so gradient descent keeps creeping: after 10,000 iterations the cost is 0.0171 and still falling. In practice you stop after a fixed number of iterations, or add <a href="#reg">regularization</a>, which keeps the weights small.</p>
+<h3>Logistic regression with scikit-learn</h3>
+<p>Many machine learning practitioners use the open-source scikit-learn library every day. Its <code>LogisticRegression</code> fits the model in one line, then <code>predict</code> gives classes, <code>predict_proba</code> gives probabilities and <code>score</code> gives the accuracy, the fraction of examples classified correctly.</p>
+<pre><code>import numpy as np
+from sklearn.linear_model import LogisticRegression
+
+X = np.array([[0.5, 1.5], [1, 1], [1.5, 0.5], [3, 0.5], [2, 2], [1, 2.5]])
+y = np.array([0, 0, 0, 1, 1, 1])
+
+lr_model = LogisticRegression()
+lr_model.fit(X, y)
+print("Prediction on training set:", lr_model.predict(X))
+print("Accuracy on training set:", lr_model.score(X, y))
+print("P(y = 1) for x = [2.5, 1]:", lr_model.predict_proba([[2.5, 1.0]])[0, 1])
+
+# The tumour data: the 15 cm tumour does not move logistic regression's threshold
+sizes = np.array([1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5])
+labels = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+for x, t in [(sizes, labels), (np.append(sizes, 15), np.append(labels, 1))]:
+    model = LogisticRegression().fit(x.reshape(-1, 1), t)
+    w, b = model.coef_[0, 0], model.intercept_[0]
+    print(f"{len(x)} tumours: threshold -b/w = {-b / w:.2f} cm")</code></pre>
+<p>By default scikit-learn adds a little regularization (its parameter <code>C</code> is 1.0, which corresponds to λ = 1/C in the <a href="#reg">regularization</a> section), so its weights, about [0.90, 0.74] with b = −2.33, are much smaller than the [5.28, 5.08] that gradient descent found above. They match gradient descent with λ = 1 at the end of this page. The last two lines refit the tumour data with and without the 15 cm tumour from the first section: the threshold stays at <b>3.00 cm</b>, where linear regression’s moved from 3 cm to 3.56 cm.</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Which statement about gradient descent for logistic regression is more accurate? (a) The update steps are identical to those for linear regression. (b) The update steps look like those for linear regression, but the definition of f is different.</summary><p>(b). The formulas look the same, but f is the sigmoid of \(\vec{w}\cdot\vec{x} + b\), not \(\vec{w}\cdot\vec{x} + b\) itself.</p></details>
+<details><summary>Does feature scaling help gradient descent for logistic regression?</summary><p>Yes, for the same reason as for linear regression: features with similar ranges make gradient descent converge faster.</p></details>
+<details><summary>For the overlapping tumours at w = 0, b = 0, ∂J/∂w = −0.5. Which way does gradient descent move w?</summary><p>Up. The update subtracts α × (−0.5), which adds 0.5α to w.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="overfit"><div class="wrap sec">
+<div class="main">
+<h2>Overfitting: a model that fits the training set too well</h2>
+<p>Linear and logistic regression work well for many tasks, but they can run into <b>overfitting</b>, which makes them predict poorly, and into its almost opposite, <b>underfitting</b>. Back to predicting house prices from size, with five houses:</p>
+<div class="tbl"><table><thead><tr><th class="n">Size (1000 sq ft)</th><th class="n">0.8</th><th class="n">1.1</th><th class="n">1.5</th><th class="n">2.0</th><th class="n">3.4</th></tr></thead><tbody>
+<tr><td class="n">Price ($1000s)</td><td class="n">150</td><td class="n">220</td><td class="n">280</td><td class="n">360</td><td class="n">440</td></tr>
+</tbody></table></div>
+<p>Prices rise with size but flatten out for bigger houses. Fit three models of increasing complexity:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Model</th><th>Training cost J</th><th>Diagnosis</th></tr></thead><tbody>
+<tr><td>\(w_1x + b\)</td><td>432.1</td><td><b>Underfit</b>, or <b>high bias</b>: the straight line misses the flattening, a clear pattern in the data.</td></tr>
+<tr><td>\(w_1x + w_2x^2 + b\)</td><td>8.3</td><td><b>Just right</b>: not perfect on the training set, but close, and it should <b>generalize</b> well to new houses.</td></tr>
+<tr><td>\(w_1x + w_2x^2 + w_3x^3 + w_4x^4 + b\)</td><td>0</td><td><b>Overfit</b>, or <b>high variance</b>: it passes exactly through all five houses, but wiggles in between.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Bias</b> has two meanings in machine learning. Checking algorithms for bias against groups of people, such as genders or ethnicities, is absolutely critical. The technical meaning used here is different: the algorithm acts as if it had a strong preconception, for example that prices are a straight-line function of size, despite data to the contrary.</li>
+<li><b>Generalization</b> means making good predictions on brand-new examples that were not in the training set. That is what a real estate agent needs.</li>
+<li><b>Variance</b>: an overfit model tries so hard to fit every example that if the training set were even slightly different, say one house sold for a little more, it could learn a totally different function. Two engineers fitting it to slightly different data would get wildly different predictions.</li>
+</ul>
+<div class="ex"><b>Example.</b> The degree-4 model predicts <b>$513,300</b> for a 2,900 sq ft house, more than the $440,000 that the larger 3,400 sq ft house sold for. The quadratic predicts $429,900, which is believable. Raise the price of the 1,500 sq ft house by just $10,000 and refit: the degree-4 prediction for 2,900 sq ft drops by <b>$63,900</b>, while the straight line’s moves by $1,300 and the quadratic’s by $2,300.</div>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Five houses with fits of degree 1, 2 and 4; a slider moves the price of one house", "x": {"var": "s", "label": "size (1000 sq ft)", "range": [0.5, 3.7]}, "y": {"label": "price ($1000s)", "range": [0, 650]}, "data": {"size": [0.8, 1.1, 2.0, 3.4], "price": [150.0, 220.0, 360.0, 440.0]}, "params": [{"name": "p", "label": "price of the 1,500 sq ft house", "min": 250, "max": 310, "step": 1, "value": 280, "digits": 0}], "curves": [{"f": "101.8504314 + 106.903164*s + (p - 280)*(0.309683605 - 0.06232023011*s)", "label": "degree 1: underfit", "color": "muted"}, {"f": "-54.17445256 + 291.6350762*s - 43.00693835*s^2 + (p - 280)*(-0.585161646 + 0.9971676551*s - 0.2466565176*s^2)", "label": "degree 2: just right", "color": "alt"}, {"f": "-423.5419373 + 1326.177172*s - 1042.006889*s^2 + 392.6585322*s^3 - 52.62831922*s^4 + (p - 280)*(22.4962406 - 66.43609023*s + 67.44360902*s^2 - 27.44360902*s^3 + 3.759398496*s^4)", "label": "degree 4: overfit", "color": "err"}, {"x": "1.5 + 0.035*t", "y": "p + 14*t", "t": [-1, 1], "color": "err", "width": 2.6, "n": 2}, {"x": "1.5 + 0.035*t", "y": "p - 14*t", "t": [-1, 1], "color": "err", "width": 2.6, "n": 2}], "lines": [{"x": "2.9", "label": "2,900 sq ft"}], "points": [{"data": {"x": "size", "y": "price"}, "marker": "x", "color": "err"}], "readout": [{"label": "Degree 1 at 2,900 sq ft", "f": "101.8504314 + 106.903164*2.9 + (p - 280)*(0.309683605 - 0.06232023011*2.9)", "digits": 0}, {"label": "Degree 2", "f": "-54.17445256 + 291.6350762*2.9 - 43.00693835*2.9^2 + (p - 280)*(-0.585161646 + 0.9971676551*2.9 - 0.2466565176*2.9^2)", "digits": 0}, {"label": "Degree 4", "f": "-423.5419373 + 1326.177172*2.9 - 1042.006889*2.9^2 + 392.6585322*2.9^3 - 52.62831922*2.9^4 + (p - 280)*(22.4962406 - 66.43609023*2.9 + 67.44360902*2.9^2 - 27.44360902*2.9^3 + 3.759398496*2.9^4)", "digits": 0}]}</script>
+<small>The five houses with the degree-1 (grey), degree-2 (green) and degree-4 (vermilion) fits. The readouts give each model’s price for a 2,900 sq ft house (dashed line). The slider moves the price of the 1,500 sq ft house (the cross that follows it), and all three models are refitted as you drag. From $270,000 to $290,000 the degree-4 prediction swings from 577 to 449 ($1000s), while the line and the quadratic hardly move. That sensitivity is what high variance means.</small></div>
+<p>Underfitting, overfitting and just right are like the porridge in the tale of Goldilocks: one bowl too cold, one too hot, one just right. Too few features (the straight line) underfit; too many (the fourth-order polynomial) overfit. The goal of machine learning is a model with neither high bias nor high variance.</p>
+<h3>Classification can overfit too</h3>
+<p>Take two features, tumour size \(x_1\) and patient age \(x_2\), and fit logistic regression \(f_{\vec{w},b}(\vec{x}) = g(z)\) with more and more polynomial terms in z:</p>
+<ul>
+<li>\(z = w_1x_1 + w_2x_2 + b\) gives a straight boundary. It looks kind of OK, but doesn’t fit the data well: <b>underfit</b>, high bias.</li>
+<li>Adding quadratic terms, \(z = w_1x_1 + w_2x_2 + w_3x_1^2 + w_4x_2^2 + w_5x_1x_2 + b\), gives part of an ellipse. It misclassifies a few training examples but looks like it would generalize well to new patients: <b>just right</b>.</li>
+<li>With many high-order terms (\(x_1^2x_2\), \(x_1^2x_2^2\), \(x_1^3x_2\), …) the model can contort its boundary to classify every training example correctly: <b>overfit</b>, high variance.</li>
+</ul>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Logistic regression with polynomial features of degree 1 to 6 on two features: the decision boundary goes from a straight line to a smooth curve to a contorted shape", "x": {"var": "x1", "label": "x₁ (tumour size)", "range": [0, 1]}, "y": {"var": "x2", "label": "x₂ (age)", "range": [0, 1]}, "height": 360, "data": {"p1": [0.09, 0.11, 0.06, 0.03, 0.11, 0.06, 0.22, 0.25, 0.3, 0.26, 0.22, 0.26, 0.37, 0.41, 0.43, 0.42, 0.37, 0.44, 0.57, 0.62, 0.56, 0.58, 0.6, 0.54, 0.75, 0.74, 0.71, 0.73, 0.78, 0.8, 0.93, 0.94, 0.91, 0.91, 0.97, 0.94], "p2": [0.12, 0.22, 0.45, 0.62, 0.75, 0.9, 0.07, 0.25, 0.45, 0.63, 0.72, 0.87, 0.08, 0.29, 0.42, 0.56, 0.72, 0.89, 0.03, 0.21, 0.45, 0.62, 0.78, 0.92, 0.12, 0.26, 0.4, 0.55, 0.74, 0.93, 0.09, 0.21, 0.39, 0.54, 0.72, 0.9], "cls": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1]}, "params": [{"name": "d", "label": "polynomial degree", "min": 1, "max": 6, "step": 1, "value": 2, "digits": 0}], "field": {"f": "sigmoid(step(d - 0.5)*step(1.5 - d)*(-6.13422 + 3.25659*x1 + 7.74745*x2) + step(d - 1.5)*step(2.5 - d)*(-9.28594 + 18.5483*x1 + 8.69088*x2 - 21.6541*x1^2 + 12.4277*x1*x2 - 3.4268*x2^2) + step(d - 2.5)*step(3.5 - d)*(-80.2762 + 100.879*x1 + 349.424*x2 - 49.8325*x1^2 - 246.812*x1*x2 - 525.559*x2^2 + 8.82054*x1^3 + 27.7154*x1^2*x2 + 204.838*x1*x2^2 + 256.131*x2^3) + step(d - 3.5)*step(4.5 - d)*(-91.4572 + 40.661*x1 + 391.558*x2 - 130.265*x1^2 + 121.366*x1*x2 - 442.447*x2^2 + 400.534*x1^3 - 513.492*x1^2*x2 - 66.0522*x1*x2^2 - 224.821*x2^3 - 362.901*x1^4 + 609.125*x1^3*x2 - 346.376*x1^2*x2^2 + 365.299*x1*x2^3 + 364.131*x2^4) + step(d - 4.5)*step(5.5 - d)*(-91.1187 - 34.1174*x1 + 379.837*x2 - 93.4168*x1^2 + 342.051*x1*x2 - 373.295*x2^2 + 266.644*x1^3 - 427.597*x1^2*x2 - 11.9543*x1*x2^2 - 308.597*x2^3 + 96.5187*x1^4 + 28.6451*x1^3*x2 - 494.317*x1^2*x2^2 + 68.1049*x1*x2^3 + 86.1148*x2^4 - 390.845*x1^5 + 508.888*x1^4*x2 + 201.76*x1^3*x2^2 - 281.571*x1^2*x2^3 + 414.095*x1*x2^4 + 313.226*x2^5) + step(d - 5.5)*step(6.5 - d)*(-78.2346 - 99.3806*x1 + 345.526*x2 - 82.0926*x1^2 + 463.424*x1*x2 - 344.992*x2^2 + 217.481*x1^3 - 287.616*x1^2*x2 + 69.2751*x1*x2^2 - 322.68*x2^3 + 156.659*x1^4 - 109.065*x1^3*x2 - 473.808*x1^2*x2^2 + 8.60059*x1*x2^3 + 10.9579*x2^4 - 95.5796*x1^5 + 175.682*x1^4*x2 - 112.586*x1^3*x2^2 - 406.46*x1^2*x2^3 + 213.955*x1*x2^4 + 226.593*x2^5 - 355.138*x1^6 + 395.154*x1^5*x2 + 347.805*x1^4*x2^2 + 9.23676*x1^3*x2^3 - 213.497*x1^2*x2^4 + 466.975*x1*x2^5 + 175.519*x2^6))", "mode": "prob"}, "points": [{"data": {"x": "p1", "y": "p2"}, "classBy": "cls"}], "readout": [{"label": "Training examples classified correctly (of 36)", "f": "sum(cls*step(step(d - 0.5)*step(1.5 - d)*(-6.13422 + 3.25659*p1 + 7.74745*p2) + step(d - 1.5)*step(2.5 - d)*(-9.28594 + 18.5483*p1 + 8.69088*p2 - 21.6541*p1^2 + 12.4277*p1*p2 - 3.4268*p2^2) + step(d - 2.5)*step(3.5 - d)*(-80.2762 + 100.879*p1 + 349.424*p2 - 49.8325*p1^2 - 246.812*p1*p2 - 525.559*p2^2 + 8.82054*p1^3 + 27.7154*p1^2*p2 + 204.838*p1*p2^2 + 256.131*p2^3) + step(d - 3.5)*step(4.5 - d)*(-91.4572 + 40.661*p1 + 391.558*p2 - 130.265*p1^2 + 121.366*p1*p2 - 442.447*p2^2 + 400.534*p1^3 - 513.492*p1^2*p2 - 66.0522*p1*p2^2 - 224.821*p2^3 - 362.901*p1^4 + 609.125*p1^3*p2 - 346.376*p1^2*p2^2 + 365.299*p1*p2^3 + 364.131*p2^4) + step(d - 4.5)*step(5.5 - d)*(-91.1187 - 34.1174*p1 + 379.837*p2 - 93.4168*p1^2 + 342.051*p1*p2 - 373.295*p2^2 + 266.644*p1^3 - 427.597*p1^2*p2 - 11.9543*p1*p2^2 - 308.597*p2^3 + 96.5187*p1^4 + 28.6451*p1^3*p2 - 494.317*p1^2*p2^2 + 68.1049*p1*p2^3 + 86.1148*p2^4 - 390.845*p1^5 + 508.888*p1^4*p2 + 201.76*p1^3*p2^2 - 281.571*p1^2*p2^3 + 414.095*p1*p2^4 + 313.226*p2^5) + step(d - 5.5)*step(6.5 - d)*(-78.2346 - 99.3806*p1 + 345.526*p2 - 82.0926*p1^2 + 463.424*p1*p2 - 344.992*p2^2 + 217.481*p1^3 - 287.616*p1^2*p2 + 69.2751*p1*p2^2 - 322.68*p2^3 + 156.659*p1^4 - 109.065*p1^3*p2 - 473.808*p1^2*p2^2 + 8.60059*p1*p2^3 + 10.9579*p2^4 - 95.5796*p1^5 + 175.682*p1^4*p2 - 112.586*p1^3*p2^2 - 406.46*p1^2*p2^3 + 213.955*p1*p2^4 + 226.593*p2^5 - 355.138*p1^6 + 395.154*p1^5*p2 + 347.805*p1^4*p2^2 + 9.23676*p1^3*p2^3 - 213.497*p1^2*p2^4 + 466.975*p1*p2^5 + 175.519*p2^6)) + (1 - cls)*(1 - step(step(d - 0.5)*step(1.5 - d)*(-6.13422 + 3.25659*p1 + 7.74745*p2) + step(d - 1.5)*step(2.5 - d)*(-9.28594 + 18.5483*p1 + 8.69088*p2 - 21.6541*p1^2 + 12.4277*p1*p2 - 3.4268*p2^2) + step(d - 2.5)*step(3.5 - d)*(-80.2762 + 100.879*p1 + 349.424*p2 - 49.8325*p1^2 - 246.812*p1*p2 - 525.559*p2^2 + 8.82054*p1^3 + 27.7154*p1^2*p2 + 204.838*p1*p2^2 + 256.131*p2^3) + step(d - 3.5)*step(4.5 - d)*(-91.4572 + 40.661*p1 + 391.558*p2 - 130.265*p1^2 + 121.366*p1*p2 - 442.447*p2^2 + 400.534*p1^3 - 513.492*p1^2*p2 - 66.0522*p1*p2^2 - 224.821*p2^3 - 362.901*p1^4 + 609.125*p1^3*p2 - 346.376*p1^2*p2^2 + 365.299*p1*p2^3 + 364.131*p2^4) + step(d - 4.5)*step(5.5 - d)*(-91.1187 - 34.1174*p1 + 379.837*p2 - 93.4168*p1^2 + 342.051*p1*p2 - 373.295*p2^2 + 266.644*p1^3 - 427.597*p1^2*p2 - 11.9543*p1*p2^2 - 308.597*p2^3 + 96.5187*p1^4 + 28.6451*p1^3*p2 - 494.317*p1^2*p2^2 + 68.1049*p1*p2^3 + 86.1148*p2^4 - 390.845*p1^5 + 508.888*p1^4*p2 + 201.76*p1^3*p2^2 - 281.571*p1^2*p2^3 + 414.095*p1*p2^4 + 313.226*p2^5) + step(d - 5.5)*step(6.5 - d)*(-78.2346 - 99.3806*p1 + 345.526*p2 - 82.0926*p1^2 + 463.424*p1*p2 - 344.992*p2^2 + 217.481*p1^3 - 287.616*p1^2*p2 + 69.2751*p1*p2^2 - 322.68*p2^3 + 156.659*p1^4 - 109.065*p1^3*p2 - 473.808*p1^2*p2^2 + 8.60059*p1*p2^3 + 10.9579*p2^4 - 95.5796*p1^5 + 175.682*p1^4*p2 - 112.586*p1^3*p2^2 - 406.46*p1^2*p2^3 + 213.955*p1*p2^4 + 226.593*p2^5 - 355.138*p1^6 + 395.154*p1^5*p2 + 347.805*p1^4*p2^2 + 9.23676*p1^3*p2^3 - 213.497*p1^2*p2^4 + 466.975*p1*p2^5 + 175.519*p2^6))))", "digits": 0}]}</script>
+<small>36 patients: crosses are malignant tumours (y = 1) and circles benign ones (y = 0), including one cross among the circles and one circle among the crosses. Each degree is fitted by logistic regression on all polynomial terms of x₁ and x₂ up to that degree, with no regularization. Drag the degree from 1 to 6: training examples classified correctly go 28, 32, 32, 34, 35, 36. Degree 1 underfits; degree 2 is just right; degree 6 gets all 36 right by drawing an island around the stray circle, a shape no doctor would trust for a new patient.</small></div>
+<h3>Three ways to address overfitting</h3>
+<ol>
+<li><b>Collect more training data.</b> With many more examples, even a high-order polynomial is forced to a smoother, less wiggly function. This is often the best fix, but more data isn’t always available.</li>
+<li><b>Use fewer features.</b> With 100 features (size, bedrooms, floors, age, neighbourhood income, distance to the coffee shop, …) and little data, a model can overfit. Choosing only the most relevant ones, say size, bedrooms and age, is called <b>feature selection</b>. Its disadvantage is that it throws away information that might be useful. Course 2 shows ways to choose features automatically.</li>
+<li><b>Regularization.</b> Instead of setting some parameters to exactly 0, which is what removing a feature does, shrink all of them. The model keeps every feature but no feature gets an overly large effect. By convention only \(w_1, \dots, w_n\) are shrunk, not b; regularizing b makes very little difference.</li>
+</ol>
+<pre><code>import numpy as np
+
+size = np.array([0.8, 1.1, 1.5, 2.0, 3.4])       # 1000 sq ft
+price = np.array([150, 220, 280, 360, 440.0])    # $1000s
+
+for degree in [1, 2, 4]:
+    coef = np.polyfit(size, price, degree)       # least-squares polynomial fit
+    J = np.mean((np.polyval(coef, size) - price) ** 2) / 2
+    print(f"degree {degree}: training cost J = {J:6.2f}, "
+          f"price predicted for 2,900 sq ft = {np.polyval(coef, 2.9):.1f}")
+
+# High variance: raise one house's price by $10,000 and fit again
+price2 = price.copy()
+price2[2] += 10                                  # the 1,500 sq ft house
+for degree in [1, 2, 4]:
+    before = np.polyval(np.polyfit(size, price, degree), 2.9)
+    after = np.polyval(np.polyfit(size, price2, degree), 2.9)
+    print(f"degree {degree}: the 2,900 sq ft prediction moves by {after - before:+.1f}")</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>You fit logistic regression with many polynomial features. It classifies every training example correctly, but its boundary is contorted. What do you conclude?</summary><p>The model has high variance (it overfits). Collecting more training data is likely to help.</p></details>
+<details><summary>Which of these can address overfitting? Collect more training data; select a subset of the more relevant features; remove a random set of training examples; apply regularization.</summary><p>Collecting more data, selecting relevant features and applying regularization. Removing training examples makes overfitting worse, not better.</p></details>
+<details><summary>A straight line fitted to clearly curved data misses the pattern even on the training set. What is this called?</summary><p>Underfitting, or high bias.</p></details>
+<p class="warn">A training cost of 0 is a warning sign, not a success: it often means the model has memorised the training set.</p>
+</aside>
+</div></section>
+
+<section class="band" id="reg"><div class="wrap sec">
+<div class="main">
+<h2>Regularization keeps the weights small</h2>
+<p>Go back to the degree-4 housing model, \(w_1x + w_2x^2 + w_3x^3 + w_4x^4 + b\), which overfits. Suppose you changed the cost to minimize</p>
+<div class="box eq">\[ \frac{1}{2m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)^2 + 1000\,w_3^2 + 1000\,w_4^2 \]</div>
+<p>The only way to make this small is to make \(w_3\) and \(w_4\) tiny, close to 0. The cubic and fourth-power terms almost vanish and the fit becomes nearly the quadratic, the just-right model. Smaller parameters give a simpler, smoother model that is less prone to overfitting.</p>
+<h3>The regularized cost</h3>
+<p>Usually you don’t know which features matter, so you penalize all of the weights:</p>
+<div class="box eq">\[ J(\vec{w}, b) = \frac{1}{2m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)^2 + \frac{\lambda}{2m}\sum_{j=1}^{n} w_j^2 \]</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Part</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>First term</td><td>The usual mean squared error: fit the training data well.</td></tr>
+<tr><td>\(\frac{\lambda}{2m}\sum_{j=1}^{n} w_j^2\)</td><td>The <b>regularization term</b>: keep each \(w_j\) small, from j = 1 to n, one per feature.</td></tr>
+<tr><td>\(\lambda\) (lambda)</td><td>The <b>regularization parameter</b>, a number greater than 0 that you choose. It balances the two goals.</td></tr>
+<tr><td>\(2m\)</td><td>Both terms are divided by 2m, so the same λ keeps working if the training set grows.</td></tr>
+<tr><td>b</td><td>Not penalized. Including \(\frac{\lambda}{2m}b^2\) would make very little difference.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>λ = 0</b>: no regularization. The degree-4 model overfits as before.</li>
+<li><b>λ enormous</b>, say \(10^{10}\): the only way to keep J small is to make every \(w_j\) ≈ 0, so \(f(x) \approx b\), a flat line. The model underfits.</li>
+<li><b>λ in between</b> balances fitting the data against keeping the weights small. Course 2 shows how to choose it systematically.</li>
+</ul>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Five houses with a degree-4 polynomial fitted with three values of lambda", "x": {"var": "s", "label": "size (1000 sq ft)", "range": [0.5, 3.7]}, "y": {"label": "price ($1000s)", "range": [0, 650]}, "data": {"size": [0.8, 1.1, 1.5, 2.0, 3.4], "price": [150.0, 220.0, 280.0, 360.0, 440.0]}, "curves": [{"f": "-423.5419373 + 1326.177172*s - 1042.006889*s^2 + 392.6585322*s^3 - 52.62831922*s^4", "label": "λ = 0", "color": "err"}, {"f": "10.88960981 + 179.0586045*s + 7.485878833*s^2 - 2.449281186*s^3 - 1.269050607*s^4", "label": "λ = 0.01", "color": "alt"}, {"f": "289.8057434 + 0.05335706518*s + 0.01144048249*s^2 + 0.002916433046*s^3 + 0.0007897051662*s^4", "label": "λ = 10,000", "color": "muted"}], "points": [{"data": {"x": "size", "y": "price"}, "marker": "x", "color": "err"}]}</script>
+<small>The degree-4 model fitted to the five houses by minimizing the regularized cost for three values of λ, with the features x, x², x³ and x⁴ z-score normalized first (Week 2). λ = 0 (vermilion) is the overfit curve, through every house, predicting 513 ($1000s) at 2,900 sq ft. λ = 0.01 (green) is smooth and close to the quadratic: 444 at 2,900 sq ft, with training cost 12.2 instead of 0. λ = 10,000 (grey) has squeezed every weight below 0.06, leaving an almost flat line at 290, the average price.</small></div>
+<p>The regularization term changes where the minimum of the cost is. Take the three points (1, 1), (2, 2) and (3, 3) from <a href="c1w1.html#cost">Week 1</a> with the model \(f(x) = wx + b\). Setting both derivatives of the regularized cost to zero gives the minimum in closed form:</p>
+<div class="box eq">\[ w = \frac{2}{2 + \lambda}, \qquad b = 2 - 2w \]</div>
+<div class="ex"><b>Example.</b> With λ = 0 the minimum is w = 1, b = 0, the line through all three points. With λ = 2 it moves to w = 2/4 = <b>0.5</b> and b = 2 − 1 = <b>1</b>: the line f(x) = 0.5x + 1 is flatter, and its unregularized cost is 0.083 instead of 0, the price paid for a smaller w. As λ grows, w shrinks towards 0 and b rises towards 2, the average of the y values.</div>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D surface of the regularized cost for the points (1,1), (2,2), (3,3); a slider sets lambda", "x": {"var": "w", "label": "w", "range": [-1, 3]}, "y": {"var": "b", "label": "b", "range": [-1, 3]}, "z": {"label": "J(w,b)", "range": [0, 16]}, "data": {"x": [1, 2, 3], "y": [1, 2, 3]}, "params": [{"name": "lam", "label": "λ", "min": 0, "max": 20, "step": 0.5, "value": 0, "digits": 1}], "surfaces": [{"f": "sum((w*x + b - y)^2) / (2*m) + lam*w^2 / (2*m)", "levels": [0.1, 0.3, 0.6, 1, 2, 4, 7, 11]}], "curves": [{"x": "2/(2 + t)", "y": "2 - 4/(2 + t)", "t": [0, 200], "color": "err", "dash": true, "n": 200, "width": 2.6}, {"x": "2/(2 + lam) + 0.09*t", "y": "2 - 4/(2 + lam) + 0.09*t", "t": [-1, 1], "color": "ink", "n": 8, "width": 2.6}, {"x": "2/(2 + lam) + 0.09*t", "y": "2 - 4/(2 + lam) - 0.09*t", "t": [-1, 1], "color": "ink", "n": 8, "width": 2.6}], "points": [{"x": 1, "y": 0, "color": "muted", "r": 4}], "descent": {"from": [2.6, 1.6], "alpha": 0.15, "steps": 200, "label": "start"}, "readout": [{"label": "w at the minimum", "f": "2/(2 + lam)", "digits": 3}, {"label": "b at the minimum", "f": "2 - 4/(2 + lam)", "digits": 3}]}</script>
+<small>The regularized cost \(J(w, b)\) for the three points, with the λ slider starting at 0 (Week 1’s bowl, minimum at the grey dot w = 1, b = 0). The vermilion dashed curve drawn on the surface is the path of the minimum as λ grows from 0 to 200, and the small black cross marks the minimum for the current λ. Drag λ: the bowl steepens along w and its bottom slides towards w = 0, to w = 0.5, b = 1 at λ = 2 and w = 0.091, b = 1.818 at λ = 20. Press <b>Roll downhill</b> to check that gradient descent ends where the readouts say.</small></div>
+<h3>Regularized linear regression</h3>
+<p>The regularization term adds one piece to the derivative for each \(w_j\). The derivative for b doesn’t change, because b isn’t regularized:</p>
+<div class="box eq">\[ \frac{\partial J}{\partial w_j} = \frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)} + \frac{\lambda}{m}w_j, \qquad \frac{\partial J}{\partial b} = \frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right) \]</div>
+<p>The extra piece comes from differentiating \(\frac{\lambda}{2m}w_j^2\): the 2 from the square cancels the 2 in 2m. Gradient descent repeats, with simultaneous updates:</p>
+<div class="box eq">\[ \begin{aligned} w_j &amp;= w_j - \alpha\left[\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)} + \frac{\lambda}{m}w_j\right] \quad (j = 1, \dots, n) \\ b &amp;= b - \alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right) \end{aligned} \]</div>
+<p>Collecting the \(w_j\) terms shows what regularization does on every step:</p>
+<div class="box eq">\[ w_j = \underbrace{w_j\left(1 - \alpha\frac{\lambda}{m}\right)}_{\text{shrink a little}} - \underbrace{\alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)}}_{\text{the usual update}} \]</div>
+<div class="ex"><b>Example.</b> With α = 0.01, λ = 1 and m = 50, the factor is 1 − 0.01 × 1/50 = <b>0.9998</b>. On every iteration, before the usual update, each \(w_j\) is multiplied by a number slightly less than 1, so it shrinks by 0.02%. That steady pull towards 0 is how regularization keeps the weights small.</div>
+<h3>Regularized logistic regression</h3>
+<p>The same term is added to the logistic cost:</p>
+<div class="box eq">\[ J(\vec{w}, b) = -\frac{1}{m}\sum_{i=1}^{m}\left[y^{(i)}\log\big(f_{\vec{w},b}(\vec{x}^{(i)})\big) + \big(1 - y^{(i)}\big)\log\big(1 - f_{\vec{w},b}(\vec{x}^{(i)})\big)\right] + \frac{\lambda}{2m}\sum_{j=1}^{n} w_j^2 \]</div>
+<p>Its derivatives and the gradient descent updates are exactly the ones for regularized linear regression above, with the extra \(\frac{\lambda}{m}w_j\) for each weight and none for b. The only difference is again the definition of f, now the sigmoid. With many polynomial features, regularization stops the decision boundary from becoming overly complex, even when the model has many parameters.</p>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Regularized logistic regression with degree-6 polynomial features on two features; a slider sets lambda and the decision boundary smooths out", "x": {"var": "x1", "label": "x₁ (tumour size)", "range": [0, 1]}, "y": {"var": "x2", "label": "x₂ (age)", "range": [0, 1]}, "height": 360, "data": {"p1": [0.09, 0.11, 0.06, 0.03, 0.11, 0.06, 0.22, 0.25, 0.3, 0.26, 0.22, 0.26, 0.37, 0.41, 0.43, 0.42, 0.37, 0.44, 0.57, 0.62, 0.56, 0.58, 0.6, 0.54, 0.75, 0.74, 0.71, 0.73, 0.78, 0.8, 0.93, 0.94, 0.91, 0.91, 0.97, 0.94], "p2": [0.12, 0.22, 0.45, 0.62, 0.75, 0.9, 0.07, 0.25, 0.45, 0.63, 0.72, 0.87, 0.08, 0.29, 0.42, 0.56, 0.72, 0.89, 0.03, 0.21, 0.45, 0.62, 0.78, 0.92, 0.12, 0.26, 0.4, 0.55, 0.74, 0.93, 0.09, 0.21, 0.39, 0.54, 0.72, 0.9], "cls": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1]}, "params": [{"name": "L", "label": "log₁₀ λ", "min": -4, "max": 1, "step": 1, "value": -4, "digits": 0}], "field": {"f": "sigmoid(step(L + 4.5)*step(-3.5 - L)*(-19.3099 + 19.5423*x1 + 50.6305*x2 - 22.2152*x1^2 + 19.9553*x1*x2 - 27.0032*x2^2 + 14.2675*x1^3 - 33.0429*x1^2*x2 - 13.067*x1*x2^2 - 33.2198*x2^3 + 18.2929*x1^4 + 2.53808*x1^3*x2 - 44.1728*x1^2*x2^2 + 0.631171*x1*x2^3 - 8.45096*x2^4 - 8.32103*x1^5 + 29.3976*x1^4*x2 - 5.67254*x1^3*x2^2 - 25.4174*x1^2*x2^3 + 29.2269*x1*x2^4 + 12.7461*x2^5 - 44.8245*x1^6 + 35.5366*x1^5*x2 + 28.9867*x1^4*x2^2 + 4.0669*x1^3*x2^3 - 0.181735*x1^2*x2^4 + 51.7995*x1*x2^5 + 20.027*x2^6) + step(L + 3.5)*step(-2.5 - L)*(-8.58314 + 9.9542*x1 + 13.8776*x2 - 5.03434*x1^2 + 8.31284*x1*x2 - 5.28603*x2^2 - 2.28787*x1^3 - 5.28549*x1^2*x2 + 0.281396*x1*x2^2 - 7.89223*x2^3 - 1.08693*x1^4 - 0.786219*x1^3*x2 - 6.66136*x1^2*x2^2 + 1.99174*x1*x2^3 - 2.94274*x2^4 - 3.13133*x1^5 + 4.24037*x1^4*x2 - 0.527901*x1^3*x2^2 - 3.09719*x1^2*x2^3 + 6.70906*x1*x2^4 + 2.24033*x2^5 - 6.28631*x1^6 + 6.70967*x1^5*x2 + 5.78058*x1^4*x2^2 + 1.82972*x1^3*x2^3 + 1.1952*x1^2*x2^4 + 10.5282*x1*x2^5 + 5.22895*x2^6) + step(L + 2.5)*step(-1.5 - L)*(-5.27404 + 4.85989*x1 + 4.40609*x2 - 0.844436*x1^2 + 5.33542*x1*x2 + 0.31325*x2^2 - 2.27051*x1^3 + 0.839975*x1^2*x2 + 3.08652*x1*x2^2 - 1.03419*x2^3 - 2.53966*x1^4 - 0.0289984*x1^3*x2 + 0.553815*x1^2*x2^2 + 2.35228*x1*x2^3 - 0.896744*x2^4 - 2.62715*x1^5 + 0.0543195*x1^4*x2 + 0.384147*x1^3*x2^2 + 0.696416*x1^2*x2^3 + 2.29466*x1*x2^4 - 0.429434*x2^5 - 2.65561*x1^6 + 0.234538*x1^5*x2 + 0.764291*x1^4*x2^2 + 0.693593*x1^3*x2^3 + 0.951479*x1^2*x2^4 + 2.34056*x1*x2^5 - 0.0784684*x2^6) + step(L + 1.5)*step(-0.5 - L)*(-3.37331 + 2.02098*x1 + 2.05291*x2 + 0.0454629*x1^2 + 2.59871*x1*x2 + 0.988368*x2^2 - 0.863845*x1^3 + 0.961234*x1^2*x2 + 1.86215*x1*x2^2 + 0.269922*x2^3 - 1.23217*x1^4 + 0.229926*x1^3*x2 + 0.819419*x1^2*x2^2 + 1.34257*x1*x2^3 - 0.0842547*x2^4 - 1.36951*x1^5 - 0.0799306*x1^4*x2 + 0.364469*x1^3*x2^2 + 0.656036*x1^2*x2^3 + 1.02421*x1*x2^4 - 0.2498*x2^5 - 1.3957*x1^6 - 0.217617*x1^5*x2 + 0.180791*x1^4*x2^2 + 0.358171*x1^3*x2^3 + 0.537592*x1^2*x2^4 + 0.816301*x1*x2^5 - 0.329566*x2^6) + step(L + 0.5)*step(0.5 - L)*(-1.88853 + 0.42907*x1 + 0.845193*x2 + 0.0575144*x1^2 + 0.778767*x1*x2 + 0.669056*x2^2 - 0.142858*x1^3 + 0.40232*x1^2*x2 + 0.631014*x1*x2^2 + 0.474804*x2^3 - 0.236343*x1^4 + 0.20665*x1^3*x2 + 0.358781*x1^2*x2^2 + 0.485989*x1*x2^3 + 0.338622*x2^4 - 0.276946*x1^5 + 0.106228*x1^4*x2 + 0.217306*x1^3*x2^2 + 0.288512*x1^2*x2^3 + 0.379765*x1*x2^4 + 0.246496*x2^5 - 0.290014*x1^6 + 0.0516506*x1^5*x2 + 0.143737*x1^4*x2^2 + 0.18522*x1^3*x2^3 + 0.23092*x1^2*x2^4 + 0.303173*x1*x2^5 + 0.182564*x2^6) + step(L - 0.5)*step(1.5 - L)*(-0.847213 + 0.0739652*x1 + 0.224884*x2 + 0.0329743*x1^2 + 0.173438*x1*x2 + 0.211638*x2^2 + 0.00779499*x1^3 + 0.110544*x1^2*x2 + 0.155403*x1*x2^2 + 0.17815*x2^3 - 0.00532461*x1^4 + 0.0760204*x1^3*x2 + 0.102838*x1^2*x2^2 + 0.129859*x1*x2^3 + 0.14888*x2^4 - 0.0119958*x1^5 + 0.0563761*x1^4*x2 + 0.0741916*x1^3*x2^2 + 0.0873701*x1^2*x2^3 + 0.108521*x1*x2^4 + 0.12552*x2^5 - 0.0151313*x1^6 + 0.044316*x1^5*x2 + 0.0576185*x1^4*x2^2 + 0.0641805*x1^3*x2^3 + 0.073656*x1^2*x2^4 + 0.0916709*x1*x2^5 + 0.10692*x2^6))", "mode": "prob"}, "points": [{"data": {"x": "p1", "y": "p2"}, "classBy": "cls"}], "readout": [{"label": "λ", "f": "10^L", "digits": 4}, {"label": "Correct (of 36)", "f": "sum(cls*step(step(L + 4.5)*step(-3.5 - L)*(-19.3099 + 19.5423*p1 + 50.6305*p2 - 22.2152*p1^2 + 19.9553*p1*p2 - 27.0032*p2^2 + 14.2675*p1^3 - 33.0429*p1^2*p2 - 13.067*p1*p2^2 - 33.2198*p2^3 + 18.2929*p1^4 + 2.53808*p1^3*p2 - 44.1728*p1^2*p2^2 + 0.631171*p1*p2^3 - 8.45096*p2^4 - 8.32103*p1^5 + 29.3976*p1^4*p2 - 5.67254*p1^3*p2^2 - 25.4174*p1^2*p2^3 + 29.2269*p1*p2^4 + 12.7461*p2^5 - 44.8245*p1^6 + 35.5366*p1^5*p2 + 28.9867*p1^4*p2^2 + 4.0669*p1^3*p2^3 - 0.181735*p1^2*p2^4 + 51.7995*p1*p2^5 + 20.027*p2^6) + step(L + 3.5)*step(-2.5 - L)*(-8.58314 + 9.9542*p1 + 13.8776*p2 - 5.03434*p1^2 + 8.31284*p1*p2 - 5.28603*p2^2 - 2.28787*p1^3 - 5.28549*p1^2*p2 + 0.281396*p1*p2^2 - 7.89223*p2^3 - 1.08693*p1^4 - 0.786219*p1^3*p2 - 6.66136*p1^2*p2^2 + 1.99174*p1*p2^3 - 2.94274*p2^4 - 3.13133*p1^5 + 4.24037*p1^4*p2 - 0.527901*p1^3*p2^2 - 3.09719*p1^2*p2^3 + 6.70906*p1*p2^4 + 2.24033*p2^5 - 6.28631*p1^6 + 6.70967*p1^5*p2 + 5.78058*p1^4*p2^2 + 1.82972*p1^3*p2^3 + 1.1952*p1^2*p2^4 + 10.5282*p1*p2^5 + 5.22895*p2^6) + step(L + 2.5)*step(-1.5 - L)*(-5.27404 + 4.85989*p1 + 4.40609*p2 - 0.844436*p1^2 + 5.33542*p1*p2 + 0.31325*p2^2 - 2.27051*p1^3 + 0.839975*p1^2*p2 + 3.08652*p1*p2^2 - 1.03419*p2^3 - 2.53966*p1^4 - 0.0289984*p1^3*p2 + 0.553815*p1^2*p2^2 + 2.35228*p1*p2^3 - 0.896744*p2^4 - 2.62715*p1^5 + 0.0543195*p1^4*p2 + 0.384147*p1^3*p2^2 + 0.696416*p1^2*p2^3 + 2.29466*p1*p2^4 - 0.429434*p2^5 - 2.65561*p1^6 + 0.234538*p1^5*p2 + 0.764291*p1^4*p2^2 + 0.693593*p1^3*p2^3 + 0.951479*p1^2*p2^4 + 2.34056*p1*p2^5 - 0.0784684*p2^6) + step(L + 1.5)*step(-0.5 - L)*(-3.37331 + 2.02098*p1 + 2.05291*p2 + 0.0454629*p1^2 + 2.59871*p1*p2 + 0.988368*p2^2 - 0.863845*p1^3 + 0.961234*p1^2*p2 + 1.86215*p1*p2^2 + 0.269922*p2^3 - 1.23217*p1^4 + 0.229926*p1^3*p2 + 0.819419*p1^2*p2^2 + 1.34257*p1*p2^3 - 0.0842547*p2^4 - 1.36951*p1^5 - 0.0799306*p1^4*p2 + 0.364469*p1^3*p2^2 + 0.656036*p1^2*p2^3 + 1.02421*p1*p2^4 - 0.2498*p2^5 - 1.3957*p1^6 - 0.217617*p1^5*p2 + 0.180791*p1^4*p2^2 + 0.358171*p1^3*p2^3 + 0.537592*p1^2*p2^4 + 0.816301*p1*p2^5 - 0.329566*p2^6) + step(L + 0.5)*step(0.5 - L)*(-1.88853 + 0.42907*p1 + 0.845193*p2 + 0.0575144*p1^2 + 0.778767*p1*p2 + 0.669056*p2^2 - 0.142858*p1^3 + 0.40232*p1^2*p2 + 0.631014*p1*p2^2 + 0.474804*p2^3 - 0.236343*p1^4 + 0.20665*p1^3*p2 + 0.358781*p1^2*p2^2 + 0.485989*p1*p2^3 + 0.338622*p2^4 - 0.276946*p1^5 + 0.106228*p1^4*p2 + 0.217306*p1^3*p2^2 + 0.288512*p1^2*p2^3 + 0.379765*p1*p2^4 + 0.246496*p2^5 - 0.290014*p1^6 + 0.0516506*p1^5*p2 + 0.143737*p1^4*p2^2 + 0.18522*p1^3*p2^3 + 0.23092*p1^2*p2^4 + 0.303173*p1*p2^5 + 0.182564*p2^6) + step(L - 0.5)*step(1.5 - L)*(-0.847213 + 0.0739652*p1 + 0.224884*p2 + 0.0329743*p1^2 + 0.173438*p1*p2 + 0.211638*p2^2 + 0.00779499*p1^3 + 0.110544*p1^2*p2 + 0.155403*p1*p2^2 + 0.17815*p2^3 - 0.00532461*p1^4 + 0.0760204*p1^3*p2 + 0.102838*p1^2*p2^2 + 0.129859*p1*p2^3 + 0.14888*p2^4 - 0.0119958*p1^5 + 0.0563761*p1^4*p2 + 0.0741916*p1^3*p2^2 + 0.0873701*p1^2*p2^3 + 0.108521*p1*p2^4 + 0.12552*p2^5 - 0.0151313*p1^6 + 0.044316*p1^5*p2 + 0.0576185*p1^4*p2^2 + 0.0641805*p1^3*p2^3 + 0.073656*p1^2*p2^4 + 0.0916709*p1*p2^5 + 0.10692*p2^6)) + (1 - cls)*(1 - step(step(L + 4.5)*step(-3.5 - L)*(-19.3099 + 19.5423*p1 + 50.6305*p2 - 22.2152*p1^2 + 19.9553*p1*p2 - 27.0032*p2^2 + 14.2675*p1^3 - 33.0429*p1^2*p2 - 13.067*p1*p2^2 - 33.2198*p2^3 + 18.2929*p1^4 + 2.53808*p1^3*p2 - 44.1728*p1^2*p2^2 + 0.631171*p1*p2^3 - 8.45096*p2^4 - 8.32103*p1^5 + 29.3976*p1^4*p2 - 5.67254*p1^3*p2^2 - 25.4174*p1^2*p2^3 + 29.2269*p1*p2^4 + 12.7461*p2^5 - 44.8245*p1^6 + 35.5366*p1^5*p2 + 28.9867*p1^4*p2^2 + 4.0669*p1^3*p2^3 - 0.181735*p1^2*p2^4 + 51.7995*p1*p2^5 + 20.027*p2^6) + step(L + 3.5)*step(-2.5 - L)*(-8.58314 + 9.9542*p1 + 13.8776*p2 - 5.03434*p1^2 + 8.31284*p1*p2 - 5.28603*p2^2 - 2.28787*p1^3 - 5.28549*p1^2*p2 + 0.281396*p1*p2^2 - 7.89223*p2^3 - 1.08693*p1^4 - 0.786219*p1^3*p2 - 6.66136*p1^2*p2^2 + 1.99174*p1*p2^3 - 2.94274*p2^4 - 3.13133*p1^5 + 4.24037*p1^4*p2 - 0.527901*p1^3*p2^2 - 3.09719*p1^2*p2^3 + 6.70906*p1*p2^4 + 2.24033*p2^5 - 6.28631*p1^6 + 6.70967*p1^5*p2 + 5.78058*p1^4*p2^2 + 1.82972*p1^3*p2^3 + 1.1952*p1^2*p2^4 + 10.5282*p1*p2^5 + 5.22895*p2^6) + step(L + 2.5)*step(-1.5 - L)*(-5.27404 + 4.85989*p1 + 4.40609*p2 - 0.844436*p1^2 + 5.33542*p1*p2 + 0.31325*p2^2 - 2.27051*p1^3 + 0.839975*p1^2*p2 + 3.08652*p1*p2^2 - 1.03419*p2^3 - 2.53966*p1^4 - 0.0289984*p1^3*p2 + 0.553815*p1^2*p2^2 + 2.35228*p1*p2^3 - 0.896744*p2^4 - 2.62715*p1^5 + 0.0543195*p1^4*p2 + 0.384147*p1^3*p2^2 + 0.696416*p1^2*p2^3 + 2.29466*p1*p2^4 - 0.429434*p2^5 - 2.65561*p1^6 + 0.234538*p1^5*p2 + 0.764291*p1^4*p2^2 + 0.693593*p1^3*p2^3 + 0.951479*p1^2*p2^4 + 2.34056*p1*p2^5 - 0.0784684*p2^6) + step(L + 1.5)*step(-0.5 - L)*(-3.37331 + 2.02098*p1 + 2.05291*p2 + 0.0454629*p1^2 + 2.59871*p1*p2 + 0.988368*p2^2 - 0.863845*p1^3 + 0.961234*p1^2*p2 + 1.86215*p1*p2^2 + 0.269922*p2^3 - 1.23217*p1^4 + 0.229926*p1^3*p2 + 0.819419*p1^2*p2^2 + 1.34257*p1*p2^3 - 0.0842547*p2^4 - 1.36951*p1^5 - 0.0799306*p1^4*p2 + 0.364469*p1^3*p2^2 + 0.656036*p1^2*p2^3 + 1.02421*p1*p2^4 - 0.2498*p2^5 - 1.3957*p1^6 - 0.217617*p1^5*p2 + 0.180791*p1^4*p2^2 + 0.358171*p1^3*p2^3 + 0.537592*p1^2*p2^4 + 0.816301*p1*p2^5 - 0.329566*p2^6) + step(L + 0.5)*step(0.5 - L)*(-1.88853 + 0.42907*p1 + 0.845193*p2 + 0.0575144*p1^2 + 0.778767*p1*p2 + 0.669056*p2^2 - 0.142858*p1^3 + 0.40232*p1^2*p2 + 0.631014*p1*p2^2 + 0.474804*p2^3 - 0.236343*p1^4 + 0.20665*p1^3*p2 + 0.358781*p1^2*p2^2 + 0.485989*p1*p2^3 + 0.338622*p2^4 - 0.276946*p1^5 + 0.106228*p1^4*p2 + 0.217306*p1^3*p2^2 + 0.288512*p1^2*p2^3 + 0.379765*p1*p2^4 + 0.246496*p2^5 - 0.290014*p1^6 + 0.0516506*p1^5*p2 + 0.143737*p1^4*p2^2 + 0.18522*p1^3*p2^3 + 0.23092*p1^2*p2^4 + 0.303173*p1*p2^5 + 0.182564*p2^6) + step(L - 0.5)*step(1.5 - L)*(-0.847213 + 0.0739652*p1 + 0.224884*p2 + 0.0329743*p1^2 + 0.173438*p1*p2 + 0.211638*p2^2 + 0.00779499*p1^3 + 0.110544*p1^2*p2 + 0.155403*p1*p2^2 + 0.17815*p2^3 - 0.00532461*p1^4 + 0.0760204*p1^3*p2 + 0.102838*p1^2*p2^2 + 0.129859*p1*p2^3 + 0.14888*p2^4 - 0.0119958*p1^5 + 0.0563761*p1^4*p2 + 0.0741916*p1^3*p2^2 + 0.0873701*p1^2*p2^3 + 0.108521*p1*p2^4 + 0.12552*p2^5 - 0.0151313*p1^6 + 0.044316*p1^5*p2 + 0.0576185*p1^4*p2^2 + 0.0641805*p1^3*p2^3 + 0.073656*p1^2*p2^4 + 0.0916709*p1*p2^5 + 0.10692*p2^6))))", "digits": 0}, {"label": "Sum of |wⱼ|", "f": "step(L + 4.5)*step(-3.5 - L)*603.2 + step(L + 3.5)*step(-2.5 - L)*129.2 + step(L + 2.5)*step(-1.5 - L)*43.6 + step(L + 1.5)*step(-0.5 - L)*23.0 + step(L + 0.5)*step(0.5 - L)*9.0 + step(L - 0.5)*step(1.5 - L)*2.5", "digits": 1}]}</script>
+<small>The 36 patients from the overfitting section with all polynomial terms up to degree 6 (27 weights), now trained with the regularized logistic cost. The slider sets λ from 0.0001 to 10. At λ = 0.0001 the boundary still bends to chase the stray cross; at λ = 0.01 it is a smooth U that gets 33 of 36 right, one more than the unregularized quadratic; by λ = 1 the weights are so small that the boundary has flattened and the model underfits (28 of 36). The sum of the |wⱼ| readout falls from 603 to 2.5. Compare degree 6 with no regularization in the previous section’s figure.</small></div>
+<p>Both versions, linear and logistic, in code:</p>
+<pre><code>import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def cost_linear_reg(X, y, w, b, lambda_):
+    m = X.shape[0]
+    err = X @ w + b - y
+    return np.sum(err ** 2) / (2 * m) + lambda_ / (2 * m) * np.sum(w ** 2)
+
+def gradient_linear_reg(X, y, w, b, lambda_):
+    m = X.shape[0]
+    err = X @ w + b - y
+    dj_dw = X.T @ err / m + lambda_ / m * w      # the extra term, for every w_j
+    dj_db = np.sum(err) / m                      # b is not regularized
+    return dj_dw, dj_db
+
+def cost_logistic_reg(X, y, w, b, lambda_):
+    m = X.shape[0]
+    f = sigmoid(X @ w + b)
+    loss = -y * np.log(f) - (1 - y) * np.log(1 - f)
+    return np.mean(loss) + lambda_ / (2 * m) * np.sum(w ** 2)
+
+def gradient_logistic_reg(X, y, w, b, lambda_):
+    m = X.shape[0]
+    err = sigmoid(X @ w + b) - y
+    return X.T @ err / m + lambda_ / m * w, np.sum(err) / m
+
+# Linear regression on the points (1, 1), (2, 2), (3, 3)
+X = np.array([[1.0], [2.0], [3.0]])
+y = np.array([1.0, 2.0, 3.0])
+for lam in [0, 2]:
+    w, b = np.zeros(1), 0.0
+    for i in range(5000):
+        dj_dw, dj_db = gradient_linear_reg(X, y, w, b, lam)
+        w, b = w - 0.1 * dj_dw, b - 0.1 * dj_db
+    print(f"linear, lambda = {lam}: w = {w[0]:.3f}, b = {b:.3f}, "
+          f"cost = {cost_linear_reg(X, y, w, b, lam):.4f}")
+
+# Logistic regression on six examples with two features
+X = np.array([[0.5, 1.5], [1, 1], [1.5, 0.5], [3, 0.5], [2, 2], [1, 2.5]])
+y = np.array([0, 0, 0, 1, 1, 1])
+for lam in [0, 1, 10]:
+    w, b = np.zeros(2), 0.0
+    for i in range(10000):
+        dj_dw, dj_db = gradient_logistic_reg(X, y, w, b, lam)
+        w, b = w - 0.1 * dj_dw, b - 0.1 * dj_db
+    print(f"logistic, lambda = {lam:2d}: w = {np.round(w, 2)}, b = {b:.2f}, "
+          f"cost = {cost_logistic_reg(X, y, w, b, lam):.4f}")</code></pre>
+<p>For linear regression on the three points, gradient descent finds w = 0.5, b = 1 with λ = 2, as the formula said. For logistic regression on the six examples, λ = 1 shrinks the weights from about [5.28, 5.08] to [0.90, 0.74], and λ = 10 shrinks them further, to [0.14, 0.10].</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>For regularized linear regression, if you increase λ, what happens to \(w_1, \dots, w_n\)?</summary><p>They get smaller. A larger λ makes large weights more expensive in the cost.</p></details>
+<details><summary>What does the model look like if λ is extremely large, say \(10^{10}\)?</summary><p>All the \(w_j\) are close to 0, so \(f(x) \approx b\): a flat line that underfits.</p></details>
+<details><summary>With α = 0.01, λ = 1 and m = 50, what is each \(w_j\) multiplied by on every iteration, before the usual update?</summary><p>1 − αλ/m = 1 − 0.01 × 1/50 = 0.9998.</p></details>
+<p class="warn">Regularize the weights \(w_1, \dots, w_n\) only, and leave b out, in both the cost and its derivative.</p>
+</aside>
+</div></section>
+</main>
+<div class="pager"><a href="c1w2.html">← Course 1, Week 2</a><a href="./">Handbook contents</a><a href="c2w1.html">Course 2, Week 1 →</a></div>
+<footer>Written from the notes and transcripts of the study sessions on 8 and 9 Dec 2026, with formulas checked against the course slides. The simplified cost function (in “Loss and cost”) and the regularization section follow the course’s own videos.</footer>
+
+<script src="assets/handbook.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}});
+</script>
+</body>
+</html>

@@ -16,12 +16,12 @@
 <header class="band hero">
 <div class="wrap">
 <h1>Course 1, Week 2: many features, vectors and faster code</h1>
-<p class="lede">Linear regression grows from one input to many: vector notation and the dot product, NumPy vectorization, gradient descent for many features, the normal equation, and the formulas behind the graded lab. The 3D figure shows a model with two features as a flat plane over the data.</p>
+<p class="lede">Linear regression grows from one input to many: vector notation and the dot product, NumPy vectorization, gradient descent for many features and the normal equation. Then come the practical skills that make it work well: feature scaling, learning curves, choosing the learning rate, engineering new features, fitting curves with polynomial regression, and doing it all in a few lines of scikit-learn. The page ends with the formulas behind the graded lab.</p>
 </div>
 </header>
 
 <nav aria-label="Sections"><div class="scroll">
-<b>Week 2</b><a href="#multi">Many features</a><a href="#vector">Vectorization</a><a href="#gdmulti">GD with many features</a><a href="#normal">Normal equation</a><a href="#lab">Graded lab</a>
+<b>Week 2</b><a href="#multi">Many features</a><a href="#vector">Vectorization</a><a href="#gdmulti">GD with many features</a><a href="#normal">Normal equation</a><a href="#scaling">Feature scaling</a><a href="#convergence">Learning curves</a><a href="#choose-alpha">Choosing α</a><a href="#features">Feature engineering</a><a href="#poly">Polynomial regression</a><a href="#sklearn">scikit-learn</a><a href="#lab">Graded lab</a>
 </div></nav>
 
 <main>
@@ -47,11 +47,12 @@
 <div class="ex"><b>Example</b> (prices in $1000s): \(f = 0.1x_1 + 4x_2 + 10x_3 - 2x_4 + 80\). Read it as: a base price of $80,000, plus <b>$100 per sq ft</b> (0.1 × $1000), plus <b>$4,000 per bedroom</b>, plus <b>$10,000 per floor</b>, minus <b>$2,000 per year of age</b>.<br>For house 2 (1416, 3, 2, 40): 141.6 + 12 + 20 − 80 + 80 = <b>173.6</b>, or $173,600. This model is made up for illustration. House 2 actually sold for $232,000.</div>
 <h3>With two features the model is a flat plane</h3>
 <p>With one feature the model is a line through the data. With two, such as size and bedrooms, it becomes a flat <b>plane</b> above the floor of a 3D plot, and each house’s error is the vertical gap between its dot and the plane. With more features there are too many dimensions to draw, but the maths stays the same.</p>
-<div class="pane f3"><div class="fig3"><canvas id="c3plane" tabindex="0" role="img" aria-label="3D plot of four houses and the best-fit plane over size and bedrooms. Drag or use the arrow keys to turn it."></canvas></div>
-<small>The best-fit plane for the four houses in the table, using only size and bedrooms: price ≈ 0.11 × size + 50.2 × bedrooms − 29.8 (in $1000s). Four houses are far too few for a model you could trust; the plot is here to show the shape. Drag to turn it.</small></div>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D plot of four houses and the best-fit plane over size and bedrooms", "x": {"var": "x1", "label": "size (sq ft)", "range": [700, 2300]}, "y": {"var": "x2", "label": "bedrooms", "range": [1, 5]}, "z": {"label": "price ($1000s)", "range": [80, 500]}, "N": 8, "view": {"yaw": -0.55, "pitch": 0.42}, "views": false, "data": {"size": [2104, 1416, 1534, 852], "beds": [5, 3, 3, 2], "price": [460, 232, 315, 178]}, "surfaces": [{"f": "0.1103*x1 + 50.1867*x2 - 29.7574", "style": "flat"}], "points": {"data": {"x": "size", "y": "beds", "z": "price"}, "stem": "surface"}}</script>
+<small>The best-fit plane for the four houses in the table, using only size and bedrooms: price ≈ 0.11 × size + 50.2 × bedrooms − 29.8 (in $1000s). Four houses are far too few for a model you could trust; the plot is here to show the shape. Each dashed line is a house’s error: the gap between its price and the plane. Drag to turn it.</small></div>
 <h3>Vector notation and the dot product</h3>
 <p>Collect the weights into a vector \(\vec{w} = [w_1\;w_2\;\dots\;w_n]\) and the features into \(\vec{x} = [x_1\;x_2\;\dots\;x_n]\). b stays a single number. Then:</p>
-<div class="box eq">\[ f_{\vec{w},b}(\vec{x}) = \vec{w}\cdot\vec{x} + b, \qquad \vec{w}\cdot\vec{x} = w_1x_1 + w_2x_2 + \dots + w_nx_n \]</div>
+<div class="box eq">\[ \begin{aligned} f_{\vec{w},b}(\vec{x}) &amp;= \vec{w}\cdot\vec{x} + b \\ \vec{w}\cdot\vec{x} &amp;= w_1x_1 + w_2x_2 + \dots + w_nx_n \end{aligned} \]</div>
 <p>The <b>dot product</b> multiplies matching pairs and adds the results. It is the same model as above, written more compactly. This model is called <b>multiple linear regression</b>, as opposed to univariate regression with one feature. (It is <i>not</i> called “multivariate regression”, which means something else.)</p>
 </div>
 <aside class="side">
@@ -112,8 +113,8 @@ print(f)                  # -35.0</code></pre>
 <section class="band" id="gdmulti"><div class="wrap sec">
 <div class="main">
 <h2>Gradient descent works the same with many features</h2>
-<p>The parameters are now a vector \(\vec{w}\) (length n) and a number b. The cost \(J(\vec{w}, b)\) takes them and returns a single number. The update repeats for every weight:</p>
-<div class="box eq">\[ \text{repeat}\;\Big\{\; w_j = w_j - \alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)} \;\;(j = 1 \dots n), \qquad b = b - \alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right) \Big\} \]</div>
+<p>The parameters are now a vector \(\vec{w}\) (length n) and a number b. The cost \(J(\vec{w}, b)\) takes them and returns a single number. Repeat until convergence, updating every weight and b simultaneously:</p>
+<div class="box eq">\[ \begin{aligned} w_j &amp;= w_j - \alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right)x_j^{(i)} \qquad (j = 1 \dots n) \\[4pt] b &amp;= b - \alpha\,\frac{1}{m}\sum_{i=1}^{m}\left(f_{\vec{w},b}\big(\vec{x}^{(i)}\big) - y^{(i)}\right) \end{aligned} \]</div>
 <p>Compared with one feature, the error term (prediction minus target) is unchanged. w becomes \(w_j\), \(x^{(i)}\) becomes \(x_j^{(i)}\), and you update w₁ through wₙ and then b, all simultaneously. The optional lab builds this in NumPy: the model, the prediction, the cost and gradient descent.</p>
 </div>
 <aside class="side"><p class="warn">The update for b doesn’t change between one feature and many.</p></aside>
@@ -128,9 +129,470 @@ print(f)                  # -35.0</code></pre>
 <li><b>Disadvantage:</b> it is slow when the number of features is large (over about 10,000).</li>
 <li><b>What to know:</b> almost no practitioner implements it by hand, but a mature machine learning library may use it behind the scenes when you call linear regression. If “normal equation” comes up in a job interview, this is what it means. For most algorithms, gradient descent is the better tool.</li>
 </ul>
-<p><b>Coming next:</b> tricks that make multiple linear regression work much better (feature scaling and choosing the learning rate α) and fitting curves instead of straight lines.</p>
+<p>The rest of this page is about using gradient descent well: <a href="#scaling">feature scaling</a> makes it faster, a <a href="#convergence">learning curve</a> shows whether it is working, a <a href="#choose-alpha">ladder of learning rates</a> finds a good α, and <a href="#features">engineered features</a> let the same algorithm <a href="#poly">fit curves</a> instead of straight lines.</p>
 </div>
 <aside class="side"></aside>
+</div></section>
+
+<section class="band" id="scaling"><div class="wrap sec">
+<div class="main">
+<h2>Feature scaling makes gradient descent much faster</h2>
+<p>When features take very different ranges of values, gradient descent can run slowly. <b>Feature scaling</b> transforms the training data so that all features take comparable ranges of values, and that can speed gradient descent up enormously.</p>
+<h3>Large features get small weights</h3>
+<p>Predict a house’s price (in $1000s) from its size \(x_1\) and its number of bedrooms \(x_2\): \(\widehat{\text{price}} = w_1x_1 + w_2x_2 + b\). Say sizes range from 300 to 2,000 sq ft, a large range, and bedrooms from 0 to 5, a small one. Take one training example: a 2,000 sq ft house with 5 bedrooms that sold for $500,000. What sizes of w₁ and w₂ make sense?</p>
+<div class="ex"><b>Two guesses at the parameters.</b><br>w₁ = 50, w₂ = 0.1, b = 50: 50 × 2000 + 0.1 × 5 + 50 = <b>100,050.5</b>, a price of over $100 million. Far off.<br>w₁ = 0.1, w₂ = 50, b = 50: 0.1 × 2000 + 50 × 5 + 50 = 200 + 250 + 50 = <b>500</b>, exactly the true $500,000.</div>
+<p>A good model tends to choose a <b>small weight for a feature with a large range</b>, like size, and a <b>large weight for a feature with a small range</b>, like bedrooms.</p>
+<h3>Why different ranges slow gradient descent down</h3>
+<p>Because w₁ multiplies numbers in the thousands, a tiny change to w₁ changes every prediction, and so the cost J, a lot. It takes a much larger change to w₂ to have the same effect. So the contours of J are long, thin ellipses: steep in the w₁ direction and nearly flat in the w₂ direction.</p>
+<p>That shape is bad for gradient descent. The learning rate has to be small enough not to overshoot in the steep w₁ direction, and with such a small α the steps in the flat w₂ direction are tiny. Gradient descent bounces back and forth across the narrow valley for a long time before it finds its way along it to the minimum. Rescale the features so they take comparable ranges and the contours become much more like circles, so gradient descent can take a far more direct path.</p>
+<p>The two figures show this on ten made-up houses, chosen to match the ranges above:</p>
+<div class="tbl"><table><thead><tr><th>House</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th><th class="n">9</th><th class="n">10</th></tr></thead><tbody>
+<tr><td>Size x₁ (sq ft)</td><td class="n">300</td><td class="n">450</td><td class="n">640</td><td class="n">880</td><td class="n">1020</td><td class="n">1250</td><td class="n">1500</td><td class="n">1700</td><td class="n">1800</td><td class="n">2000</td></tr>
+<tr><td>Bedrooms x₂</td><td class="n">0</td><td class="n">2</td><td class="n">3</td><td class="n">4</td><td class="n">1</td><td class="n">5</td><td class="n">2</td><td class="n">3</td><td class="n">1</td><td class="n">3</td></tr>
+<tr><td>Price y ($1000s)</td><td class="n">89</td><td class="n">183</td><td class="n">270</td><td class="n">330</td><td class="n">213</td><td class="n">420</td><td class="n">307</td><td class="n">360</td><td class="n">284</td><td class="n">394</td></tr>
+</tbody></table></div>
+<p>The best fit is price ≈ 0.0996 × size + 46.5 × bedrooms + 58.5: a tiny weight for size and a big one for bedrooms, as expected. To draw J over just w₁ and w₂, each figure sets b to its best value for every pair (w₁, w₂).</p>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Contour plot of the cost over w1 and w2 for the raw features: tall, thin ellipses, and a gradient descent path that bounces sideways and stalls far below the minimum", "x": {"var": "w1", "label": "w₁ (per sq ft)", "range": [-1.2, 1.4]}, "y": {"var": "w2", "label": "w₂ (per bedroom)", "range": [-30, 130]}, "data": {"size": [300, 450, 640, 880, 1020, 1250, 1500, 1700, 1800, 2000], "beds": [0, 2, 3, 4, 1, 5, 2, 3, 1, 3], "price": [89, 183, 270, 330, 213, 420, 307, 360, 284, 394]}, "contours": {"f": "sum((w1*(size - 1154) + w2*(beds - 2.4) - (price - 285))^2) / (2*m)", "levels": [30, 60, 120, 250, 500, 1000, 2000, 4000, 8000]}, "points": [{"x": 0.0996, "y": 46.49, "marker": "x", "color": "ink", "label": "minimum"}], "descent": {"from": [0, 0], "alpha": 0.000006, "steps": 100, "label": "start"}}</script>
+<small><b>Raw features.</b> Contours of J over w₁ and w₂; the cross is the minimum, w₁ = 0.0996 and w₂ = 46.5. Press <b>Run gradient descent</b> for 100 steps from w₁ = w₂ = 0 with α = 0.000006, just under the largest learning rate that doesn’t diverge here (about 0.0000064). The path bounces from side to side in w₁, and w₂ barely moves: it ends at about 0.05 instead of 46.5. At this rate w₂ would need about 400,000 steps to get 99% of the way. Look at the axes, too: the w₁ axis spans 2.6 ($1000s per sq ft), the w₂ axis 160 ($1000s per bedroom).</small></div>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Contour plot of the cost over w1 and w2 after z-score normalization: nearly round contours, and a gradient descent path that goes almost straight to the minimum", "x": {"var": "w1", "label": "w₁ (scaled size)", "range": [-90, 204]}, "y": {"var": "w2", "label": "w₂ (scaled bedrooms)", "range": [-15, 125]}, "data": {"size": [300, 450, 640, 880, 1020, 1250, 1500, 1700, 1800, 2000], "beds": [0, 2, 3, 4, 1, 5, 2, 3, 1, 3], "price": [89, 183, 270, 330, 213, 420, 307, 360, 284, 394]}, "contours": {"f": "sum((w1*(size - 1154)/560.557 + w2*(beds - 2.4)/1.42829 - (price - 285))^2) / (2*m)", "levels": [30, 60, 120, 250, 500, 1000, 2000, 4000, 8000]}, "points": [{"x": 55.83, "y": 66.40, "marker": "x", "color": "ink", "label": "minimum"}], "descent": {"from": [0, 0], "alpha": 0.5, "steps": 100, "label": "start"}}</script>
+<small><b>The same houses after z-score normalization</b> (explained below). The contour levels are the same as above, but the rings are now close to circles. With α = 0.5, gradient descent heads almost straight for the minimum (w₁ = 55.8, w₂ = 66.4 in the new units) and is within 0.1 of it after 9 steps. Run it and compare.</small></div>
+<h3>Three ways to scale a feature</h3>
+<p>Each method is applied to every feature \(x_j\) separately, using numbers computed from the training set.</p>
+<div class="box eq">\[ \begin{gathered} \text{divide by the maximum} \\ x_{j,\text{scaled}} = \frac{x_j}{\max_j} \\[10pt] \text{mean normalization} \\ x_{j,\text{scaled}} = \frac{x_j - \mu_j}{\max_j - \min_j} \\[10pt] \text{z-score normalization} \\ x_{j,\text{scaled}} = \frac{x_j - \mu_j}{\sigma_j} \end{gathered} \]</div>
+<div class="box eq">\[ \begin{gathered} \mu_j = \frac{1}{m}\sum_{i=1}^{m} x_j^{(i)} \\[6pt] \sigma_j = \sqrt{\frac{1}{m}\sum_{i=1}^{m}\left(x_j^{(i)} - \mu_j\right)^2} \end{gathered} \]</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>\(x_j^{(i)}\)</td><td>Feature j of training example i</td></tr>
+<tr><td>\(\max_j,\ \min_j\)</td><td>The largest and smallest value of feature j in the training set</td></tr>
+<tr><td>\(\mu_j\) (“mu”)</td><td>The <b>mean</b> (average) of feature j over the m training examples</td></tr>
+<tr><td>\(\sigma_j\) (“sigma”)</td><td>The <b>standard deviation</b> of feature j: how spread out its values are, roughly the typical distance of a value from the mean. It is the width of the bell-shaped normal (Gaussian) curve, but you don’t need that to use it.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Divide by the maximum</b> squeezes positive values into the range 0 to 1.</li>
+<li><b>Mean normalization</b> centres the feature on 0, so it takes negative and positive values, usually between −1 and 1.</li>
+<li><b>Z-score normalization</b> also centres on 0, and makes the typical distance from 0 equal to 1.</li>
+</ul>
+<div class="ex"><b>Worked example</b> with size from 300 to 2,000 sq ft and bedrooms from 0 to 5. Suppose the training set has mean size μ₁ = 600 and standard deviation σ₁ = 450, and mean bedrooms μ₂ = 2.3 with σ₂ = 1.4.</div>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Size becomes</th><th>Range</th><th>Bedrooms become</th><th>Range</th></tr></thead><tbody>
+<tr><td>Divide by max</td><td>x₁ ÷ 2000</td><td class="n">0.15 to 1</td><td>x₂ ÷ 5</td><td class="n">0 to 1</td></tr>
+<tr><td>Mean normalization</td><td>(x₁ − 600) ÷ (2000 − 300)</td><td class="n">−0.18 to 0.82</td><td>(x₂ − 2.3) ÷ (5 − 0)</td><td class="n">−0.46 to 0.54</td></tr>
+<tr><td>Z-score</td><td>(x₁ − 600) ÷ 450</td><td class="n">−0.67 to 3.1</td><td>(x₂ − 2.3) ÷ 1.4</td><td class="n">−1.6 to 1.9</td></tr>
+</tbody></table></div>
+<p>For instance, the smallest house becomes (300 − 600) ÷ 450 = −0.67 after z-score normalization, and the largest (2000 − 600) ÷ 450 = 3.1.</p>
+<h3>How far to scale: aim for about −1 to 1</h3>
+<p>As a rule of thumb, aim for each feature to range from around −1 to around 1. The limits are loose: what matters is that the features’ ranges are comparable.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Range of a feature</th><th>Rescale?</th></tr></thead><tbody>
+<tr><td>−1 ≤ x ≤ 1</td><td>The target</td></tr>
+<tr><td>−3 ≤ x ≤ 3, or −0.3 ≤ x ≤ 0.3</td><td>Acceptable</td></tr>
+<tr><td>0 ≤ x₁ ≤ 3</td><td>Okay, no rescaling needed</td></tr>
+<tr><td>−2 ≤ x₂ ≤ 0.5</td><td>Okay, no rescaling needed</td></tr>
+<tr><td>−100 ≤ x₃ ≤ 100</td><td>Too large: rescale</td></tr>
+<tr><td>−0.001 ≤ x₄ ≤ 0.001</td><td>Too small: rescale</td></tr>
+<tr><td>98.6 ≤ x₅ ≤ 105 (body temperature in °F)</td><td>Values around 100 are large compared with scaled features: rescale</td></tr>
+</tbody></table></div>
+<p>There is almost never any harm in feature scaling, so when in doubt, scale.</p>
+<h3>In code</h3>
+<p>This block z-score normalizes the ten houses, then runs 1,000 iterations of gradient descent on the raw and on the scaled features, each with a learning rate that works for it.</p>
+<pre><code>import numpy as np
+
+# The ten houses: size (sq ft), bedrooms -&gt; price ($1000s)
+X = np.array([[300, 0], [450, 2], [640, 3], [880, 4], [1020, 1],
+              [1250, 5], [1500, 2], [1700, 3], [1800, 1], [2000, 3]], dtype=float)
+y = np.array([89, 183, 270, 330, 213, 420, 307, 360, 284, 394], dtype=float)
+
+def zscore_normalize(X):
+    mu = X.mean(axis=0)        # mean of each column (feature)
+    sigma = X.std(axis=0)      # standard deviation of each column
+    return (X - mu) / sigma, mu, sigma
+
+def gradient_descent(X, y, alpha, iters):
+    m, n = X.shape
+    w, b = np.zeros(n), 0.0
+    for _ in range(iters):
+        err = X @ w + b - y              # prediction minus target, every house at once
+        w = w - alpha * (X.T @ err) / m  # all n weights together
+        b = b - alpha * err.mean()
+    cost = np.sum((X @ w + b - y) ** 2) / (2 * m)
+    return w, b, cost
+
+X_norm, mu, sigma = zscore_normalize(X)
+print("mu =", mu, " sigma =", sigma.round(2))
+print("scaled ranges:", X_norm.min(axis=0).round(2), "to", X_norm.max(axis=0).round(2))
+
+w, b, cost = gradient_descent(X, y, alpha=1e-6, iters=1000)
+print(f"raw features,    alpha = 1e-6: J = {cost:.2f}")
+w, b, cost = gradient_descent(X_norm, y, alpha=0.1, iters=1000)
+print(f"scaled features, alpha = 0.1:  J = {cost:.2f}")
+
+# A new house must be scaled with the SAME mu and sigma before predicting
+x_new = (np.array([1200, 3]) - mu) / sigma
+print("prediction for 1200 sq ft, 3 bedrooms:", round(x_new @ w + b, 1))</code></pre>
+<p>On the raw features J is still about 3,939 after 1,000 iterations, far above the minimum of 20.65, and a slightly larger α such as 0.0000013 makes it diverge. With α = 0.0000011, close to the largest that works, it would take about 17 million iterations to get within 1 of the minimum. On the scaled features J reaches 20.65, and with α = 1 it gets within 1 of the minimum in just 3 iterations (see <a href="#choose-alpha">choosing the learning rate</a>).</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Size ranges from 300 to 2,000 sq ft and bedrooms from 0 to 5. Which is a valid feature scaling step: subtract the mean and divide by (max − min), or add the mean and divide by the max?</summary><p>Subtract the mean from each value, then divide by (max − min). That is mean normalization.</p></details>
+<details><summary>When is feature scaling particularly helpful?</summary><p>When one feature takes much larger (or smaller) values than another, such as size in the thousands next to bedrooms in single digits.</p></details>
+<details><summary>With μ = 600 and σ = 450, what is the z-score of a 1,500 sq ft house?</summary><p>(1500 − 600) ÷ 450 = 2.</p></details>
+<p class="warn">Compute μ and σ (or the max and min) on the training set once, and scale every new input with those same numbers before predicting.</p>
+<p class="warn">Weights learned on scaled features are in scaled units. Don’t compare them with weights learned on raw features.</p>
+</aside>
+</div></section>
+
+<section class="band" id="convergence"><div class="wrap sec">
+<div class="main">
+<h2>A learning curve shows whether gradient descent is working</h2>
+<p>Gradient descent’s job is to find the w and b that minimise J. To check that it is doing that job, compute J on the training set after every iteration and plot it. One <b>iteration</b> is one simultaneous update of all the parameters. The plot is called a <b>learning curve</b>. (Machine learning uses a few kinds of learning curve, and later courses show others.)</p>
+<div class="box eq">\[ \begin{gathered} \text{objective: } \min_{\vec{w},\,b} J(\vec{w}, b) \\[4pt] J(\vec{w}, b) \text{ should decrease} \\ \text{after every iteration} \end{gathered} \]</div>
+<p>The horizontal axis is the <b>number of iterations</b> run so far, not a parameter such as w or b. That makes it different from the earlier plots of J against w. The point above 100 iterations is the cost of the w and b that gradient descent had found after 100 updates; the point above 200 is the cost after 200, and so on.</p>
+<ul>
+<li><b>Working:</b> J goes down after every single iteration.</li>
+<li><b>Not working:</b> if J ever goes up, α is chosen poorly (usually too large) or the code has a bug. The <a href="#choose-alpha">next section</a> shows how to tell which.</li>
+<li><b>Converged:</b> when the curve flattens out, more iterations barely lower J. Gradient descent has more or less converged, and the parameters are close to the minimum.</li>
+<li><b>How long:</b> the number of iterations needed varies a lot between applications: 30 for one, 1,000 for another, 100,000 for a third. It is very hard to tell in advance, which is why you plot the curve.</li>
+</ul>
+<h3>The automatic convergence test</h3>
+<p>Instead of looking at the curve, you can let the code decide. Pick a small number ε (“epsilon”), such as \(10^{-3} = 0.001\):</p>
+<div class="box eq">\[ \begin{gathered} \text{if } J \text{ decreases by } \le \varepsilon \text{ in one iteration,} \\ \text{declare convergence} \end{gathered} \]</div>
+<p>A decrease that small means you are probably on the flat part of the curve, with parameters close to the global minimum. The catch is that choosing ε well is hard. Andrew Ng prefers to look at the learning curve, which also gives early warning when gradient descent isn’t working.</p>
+<h3>See it: the ε you choose decides when training stops</h3>
+<p>The figure fits price from size alone for the ten houses in the <a href="#scaling">feature scaling</a> table, with size z-score normalized, starting from w = b = 0 with α = 0.01. In this setting the learning curve has an exact formula (derived below): J starts at 45,236 and falls towards its minimum, 2,111.67.</p>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "A learning curve: the cost J falls steeply over the first 200 iterations and flattens out by about 400, with a vertical line where the automatic convergence test stops", "x": {"var": "k", "label": "iterations", "range": [0, 700]}, "y": {"label": "J (thousands)", "range": [0, 48]}, "params": [{"name": "p", "label": "log₁₀ ε", "min": -3, "max": 2, "step": 0.1, "value": 0, "digits": 1}], "curves": [{"f": "2.11167 + 43.12433*0.99^(2*k)", "label": "J after k iterations (α = 0.01)"}], "lines": [{"y": "2.11167", "color": "muted"}, {"x": "1 - floor(-(log(10^p/858.174)/(2*log(0.99))))", "label": "test stops", "color": "err"}], "readout": [{"label": "ε", "f": "10^p", "digits": 3}, {"label": "Stops after iteration", "f": "1 - floor(-(log(10^p/858.174)/(2*log(0.99))))", "digits": 0}, {"label": "J there", "f": "2111.67 + 43124.33*0.99^(2*(1 - floor(-(log(10^p/858.174)/(2*log(0.99))))))", "digits": 2}, {"label": "Above the minimum by", "f": "43124.33*0.99^(2*(1 - floor(-(log(10^p/858.174)/(2*log(0.99))))))", "digits": 3}]}</script>
+<small>The dashed horizontal line is the minimum, J = 2,111.67; the readouts give J in full. Drag the slider to change ε, from 0.001 (log₁₀ ε = −3) to 100 (log₁₀ ε = 2). The curve looks flat by about 400 iterations, yet with ε = 0.001 the test keeps going until iteration 681. With ε = 100 it stops at iteration 108, while J is still almost 5,000 above the minimum. ε = 1 stops at 338, about 48 above it.</small></div>
+<div class="ex"><b>Worked example: reading the curve.</b> After 100 iterations J = 7,889.5, after 200 it is 2,885.8, after 300 it is 2,215.4 and after 400 it is 2,125.6. Each 100 iterations removes about 86% of the gap to the minimum (2,111.67), so by 300 to 400 iterations the curve has flattened: gradient descent has more or less converged.<br><b>The test with ε = 1:</b> at iteration 338, J falls from about 2,160.97 to 2,159.99, a decrease of 0.98, which is at most 1, so the test declares convergence there.</div>
+<details style="margin-bottom:18px"><summary>Optional: where the exact formula comes from</summary><p>After z-score normalization the feature has mean 0 and mean square 1, so the cost simplifies to \(J(w,b) = J^* + \tfrac12(w - w^*)^2 + \tfrac12(b - b^*)^2\), where \(w^*, b^*\) is the minimum and \(J^*\) the lowest cost. Its derivatives are just \(w - w^*\) and \(b - b^*\), so each update shrinks both distances to the minimum by the same factor: \(w - w^* \to (1-\alpha)(w - w^*)\). The cost’s gap to the minimum is a sum of squares of those distances, so it shrinks by \((1-\alpha)^2\) per iteration:</p>
+<div class="box eq">\[ J_k = J^* + (1-\alpha)^{2k}\,(J_0 - J^*) \]</div>
+<p>With \(J_0 = 45{,}236\), \(J^* = 2{,}111.67\) and \(\alpha = 0.01\), the gap is multiplied by \(0.99^2 = 0.9801\) each iteration. The decrease at iteration k is \((J_0 - J^*)\,0.99^{2(k-1)}(1 - 0.9801)\), and the test stops at the first k where that is at most ε. Running gradient descent on the data gives the same numbers.</p></details>
+<h3>In code</h3>
+<pre><code>import numpy as np
+import matplotlib.pyplot as plt
+
+size = np.array([300, 450, 640, 880, 1020, 1250, 1500, 1700, 1800, 2000], dtype=float)
+price = np.array([89, 183, 270, 330, 213, 420, 307, 360, 284, 394], dtype=float)
+x = (size - size.mean()) / size.std()      # z-score normalized
+m = len(x)
+
+def cost(w, b):
+    return np.sum((w * x + b - price) ** 2) / (2 * m)
+
+w, b, alpha, epsilon = 0.0, 0.0, 0.01, 1.0
+J_history = [cost(w, b)]
+for k in range(1, 10001):
+    err = w * x + b - price
+    w, b = w - alpha * np.mean(err * x), b - alpha * np.mean(err)
+    J_history.append(cost(w, b))
+    if J_history[-1] &gt; J_history[-2]:
+        print(f"J went up at iteration {k}: alpha is too large, or there is a bug")
+        break
+    if J_history[-2] - J_history[-1] &lt;= epsilon:
+        print(f"Converged after {k} iterations: J = {J_history[-1]:.2f}")
+        break
+
+plt.plot(J_history)
+plt.xlabel("iterations")
+plt.ylabel("J(w, b)")
+plt.title("Learning curve")
+plt.show()</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>What goes on the horizontal axis of a learning curve?</summary><p>The number of iterations of gradient descent, not a parameter like w or b.</p></details>
+<details><summary>With ε = 0.001, J falls from 412.3504 to 412.3497 in one iteration. What does the automatic test conclude?</summary><p>The decrease is 0.0007, which is at most 0.001, so it declares convergence.</p></details>
+<details><summary>The learning curve goes up at one iteration, then down again. Is gradient descent working properly?</summary><p>No. Working gradient descent lowers J at every iteration. Either α is too large or there is a bug.</p></details>
+<p class="warn">Plot J on the training set after every iteration. A curve that flattens out, not a fixed number of iterations, tells you when to stop.</p>
+</aside>
+</div></section>
+
+<section class="band" id="choose-alpha"><div class="wrap sec">
+<div class="main">
+<h2>Choose the learning rate by trying values about three times apart</h2>
+<p>Week 1 showed what a learning rate that is <a href="c1w1.html#alpha">too small or too large</a> does to a single step: too small and gradient descent crawls, too large and it may never converge. In practice you spot both on the learning curve, and then you choose α systematically.</p>
+<h3>Reading the signs on a learning curve</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Learning curve</th><th>Likely cause</th><th>What to do</th></tr></thead><tbody>
+<tr><td>J goes down after every iteration, quickly, then flattens</td><td>α is about right</td><td>Nothing: this is the goal</td></tr>
+<tr><td>J goes down every iteration, but very slowly</td><td>α is too small</td><td>Try a larger α</td></tr>
+<tr><td>J sometimes goes up and sometimes down</td><td>α is too large: each step overshoots the minimum to the other side, often further than it started; or a bug</td><td>Try a smaller α</td></tr>
+<tr><td>J goes up after every iteration</td><td>α is too large, or a bug, such as a plus sign where the update needs a minus</td><td>Try a smaller α; check the code</td></tr>
+</tbody></table></div>
+<p>A classic bug is writing the update as \(w_1 = w_1 + \alpha\frac{\partial J}{\partial w_1}\). Adding the derivative moves the parameters uphill, away from the minimum, so J grows at every iteration. The update must subtract: \(w_1 = w_1 - \alpha\frac{\partial J}{\partial w_1}\).</p>
+<h3>The debugging check: a very small α</h3>
+<p>With a correct implementation and a small enough learning rate, J decreases on every single iteration. So when gradient descent misbehaves, set α to a very, very small number and watch J. If even then J sometimes goes up, there is a bug in the code. This is only a check: a tiny α is far too slow for actually training the model.</p>
+<pre><code>import numpy as np
+
+X = np.array([[300, 0], [450, 2], [640, 3], [880, 4], [1020, 1],
+              [1250, 5], [1500, 2], [1700, 3], [1800, 1], [2000, 3]], dtype=float)
+y = np.array([89, 183, 270, 330, 213, 420, 307, 360, 284, 394], dtype=float)
+X = (X - X.mean(axis=0)) / X.std(axis=0)      # z-score normalization
+m = len(y)
+
+def cost(w, b):
+    return np.sum((X @ w + b - y) ** 2) / (2 * m)
+
+for sign, name in [(-1, "correct: w - alpha * dJ"), (+1, "bug:     w + alpha * dJ")]:
+    w, b, alpha = np.zeros(2), 0.0, 0.0001     # a tiny alpha, as a debugging check
+    J = [cost(w, b)]
+    for _ in range(20):
+        err = X @ w + b - y
+        w = w + sign * alpha * (X.T @ err) / m
+        b = b + sign * alpha * err.mean()
+        J.append(cost(w, b))
+    went_up = sum(J[k + 1] &gt; J[k] for k in range(20))
+    print(f"{name}: J from {J[0]:.1f} to {J[-1]:.1f}, went up {went_up} of 20 times")</code></pre>
+<h3>Try a ladder of values, each about 3 times the last</h3>
+<div class="box eq">\[ \begin{gathered} \dots\; 0.001 \xrightarrow{\times 3} 0.003 \xrightarrow{\approx\times 3} 0.01 \xrightarrow{\times 3} 0.03 \\ \xrightarrow{\approx\times 3} 0.1 \xrightarrow{\times 3} 0.3 \xrightarrow{\approx\times 3} 1 \;\dots \end{gathered} \]</div>
+<ol>
+<li>For each α, run gradient descent for a handful of iterations and plot J against the number of iterations.</li>
+<li>Keep going until you have found a value that is <b>too small</b> (J falls slowly) and one that is <b>too large</b> (J goes up).</li>
+<li>Pick the largest α that still makes J fall rapidly and consistently, or something slightly smaller than that.</li>
+</ol>
+<p>Here is the ladder on the ten houses, using both features, z-score normalized, from w = b = 0. The minimum cost is 20.65.</p>
+<div class="tbl"><table><thead><tr><th class="n">α</th><th class="n">J after 10</th><th class="n">J after 100</th><th class="n">Iterations to get within 1 of the minimum</th><th>Verdict</th></tr></thead><tbody>
+<tr><td class="n">0.001</td><td class="n">44,320</td><td class="n">36,871</td><td class="n">5,312</td><td>Too small</td></tr>
+<tr><td class="n">0.003</td><td class="n">42,541</td><td class="n">24,494</td><td class="n">1,769</td><td>Too small</td></tr>
+<tr><td class="n">0.01</td><td class="n">36,836</td><td class="n">5,855</td><td class="n">529</td><td>Slow</td></tr>
+<tr><td class="n">0.03</td><td class="n">24,283</td><td class="n">115.2</td><td class="n">175</td><td>Works</td></tr>
+<tr><td class="n">0.1</td><td class="n">5,297</td><td class="n">20.65</td><td class="n">51</td><td>Works</td></tr>
+<tr><td class="n">0.3</td><td class="n">53.64</td><td class="n">20.65</td><td class="n">15</td><td>Works well</td></tr>
+<tr><td class="n">1</td><td class="n">20.65</td><td class="n">20.65</td><td class="n">3</td><td>Largest that works: choose this or a bit less</td></tr>
+<tr><td class="n">3</td><td class="n">1.7 × 10¹²</td><td class="n">1.9 × 10⁸⁹</td><td class="n">never</td><td>Too large: J goes up every iteration</td></tr>
+</tbody></table></div>
+<p>How large α can go depends on the data and on the scaling. On the raw features in the <a href="#scaling">feature scaling</a> section, even α = 0.0000013 diverges. Don’t carry “α = 1” over to another problem: run the ladder each time.</p>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Learning curve for the ten houses with a slider for the learning rate: slow for tiny alpha, fast for alpha near 1, and rising off the chart when alpha is too large", "x": {"var": "k", "label": "iterations", "range": [0, 100]}, "y": {"label": "J (thousands)", "range": [0, 50]}, "params": [{"name": "p", "label": "log₁₀ α", "min": -3, "max": 0.4, "step": 0.01, "value": -2, "digits": 2}], "curves": [{"f": "0.02065 + 40.6125*abs(1 - 10^p)^(2*k) + 4.58129*abs(1 - 1.22657*10^p)^(2*k) + 0.02157*abs(1 - 0.77343*10^p)^(2*k)", "label": "J after k iterations", "color": "err"}], "lines": [{"y": "45.236", "label": "J at the start", "color": "muted"}], "readout": [{"label": "α", "f": "10^p", "digits": 3}, {"label": "J after 10 iterations", "f": "min(20.65 + 40612.5*abs(1 - 10^p)^20 + 4581.29*abs(1 - 1.22657*10^p)^20 + 21.57*abs(1 - 0.77343*10^p)^20, 1000000)", "digits": 1}, {"label": "J after 100 iterations", "f": "min(20.65 + 40612.5*abs(1 - 10^p)^200 + 4581.29*abs(1 - 1.22657*10^p)^200 + 21.57*abs(1 - 0.77343*10^p)^200, 1000000)", "digits": 1}]}</script>
+<small>The slider moves α on a log scale: log₁₀ α = −3 is 0.001, −2 is 0.01, −1 is 0.1 and 0 is 1. Start at 0.01 (slow), then drag right. Near log₁₀ α = 0 the curve drops to the minimum within a few iterations. Past about 0.21 (α ≈ 1.63) it is too large: at α = 1.7 J falls for 4 iterations, then climbs off the chart. Past 0.30 (α = 2) it climbs from the very first step. The readouts give J in full and stop at 1,000,000.</small></div>
+<details style="margin-bottom:18px"><summary>Optional: why J can fall and then climb</summary><p>For linear regression the cost is a bowl, and the learning curve is a sum of terms, one for each main direction of the bowl: \(J_k = J^* + \sum_i A_i\,(1 - \alpha\lambda_i)^{2k}\). Here \(\lambda_i\) is how steeply the bowl curves in direction i and \(A_i\) is how much cost sits in that direction at the start. For these houses \(J^* = 20.65\); the directions have \(\lambda\) = 1, 1.227 and 0.773 with \(A\) = 40,612.5, 4,581.3 and 21.6. A term shrinks only while \(|1 - \alpha\lambda_i| &lt; 1\), that is \(\alpha &lt; 2/\lambda_i\). The steepest direction sets the limit, α &lt; 2/1.227 ≈ 1.63. Between 1.63 and 2 the big first term still shrinks while the steep term grows, so J falls at first and then climbs. On the raw features the steepest direction has λ ≈ 1.6 million, which is why α must be so tiny there.</p></details>
+<h3>In code</h3>
+<pre><code>import numpy as np
+
+X = np.array([[300, 0], [450, 2], [640, 3], [880, 4], [1020, 1],
+              [1250, 5], [1500, 2], [1700, 3], [1800, 1], [2000, 3]], dtype=float)
+y = np.array([89, 183, 270, 330, 213, 420, 307, 360, 284, 394], dtype=float)
+X = (X - X.mean(axis=0)) / X.std(axis=0)      # z-score normalization
+m = len(y)
+
+def learning_curve(alpha, iters=100):
+    w, b = np.zeros(2), 0.0
+    J = [np.sum((X @ w + b - y) ** 2) / (2 * m)]
+    for _ in range(iters):
+        err = X @ w + b - y
+        w = w - alpha * (X.T @ err) / m
+        b = b - alpha * err.mean()
+        J.append(np.sum((X @ w + b - y) ** 2) / (2 * m))
+    return np.array(J)
+
+for alpha in [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3]:
+    J = learning_curve(alpha)
+    ups = np.sum(np.diff(J) &gt; 1e-9)      # iterations where J went up (ignoring rounding)
+    print(f"alpha = {alpha:&lt;6} J after 10 = {J[10]:&lt;10.4g} after 100 = {J[100]:&lt;10.4g}",
+          f"went up {ups} times")</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Gradient descent runs three times with three learning rates. In one, J falls steadily and levels off; in another it rises as training goes on; in the third it falls very slowly. Which has α too large?</summary><p>The one where J rises. The slow one has α too small, and the steady one is about right.</p></details>
+<details><summary>You run gradient descent for 15 iterations with α = 0.3, and J goes up after each one. What should you try?</summary><p>A smaller α, such as 0.1. If J still goes up with a tiny α, look for a bug, such as a plus sign in the update.</p></details>
+<details><summary>Of 0.01, 0.03, 0.1 and 0.3, α = 0.3 makes J jump up and down while 0.1 makes it fall fast and smoothly. Which do you choose?</summary><p>0.1, the largest value that works well, or a little less.</p></details>
+<p class="warn">A very small α is a debugging check, not a training setting: it is far too slow.</p>
+</aside>
+</div></section>
+
+<section class="band" id="features"><div class="wrap sec">
+<div class="main">
+<h2>Feature engineering designs better inputs</h2>
+<p>The choice of features can have a huge impact on how well a learning algorithm performs. For many practical applications, choosing or engineering the right features is a critical step to making it work well.</p>
+<p>Return to house prices, now with two features for each plot of land: \(x_1\), its <b>frontage</b> (the width of the lot along the street), and \(x_2\), its <b>depth</b>, assuming the plot is rectangular. A first model uses them as they are:</p>
+<div class="box eq">\[ f_{\vec{w},b}(\vec{x}) = w_1x_1 + w_2x_2 + b \]</div>
+<p>That might work okay. But the land’s <b>area</b> is frontage × depth, and you may well suspect that area predicts the price better than either measurement alone. So define a new feature and add it to the model:</p>
+<div class="box eq">\[ \begin{gathered} x_3 = x_1x_2 \\[4pt] f_{\vec{w},b}(\vec{x}) = w_1x_1 + w_2x_2 + w_3x_3 + b \end{gathered} \]</div>
+<p>Now the model can choose w₁, w₂ and w₃ according to whether the data shows that the frontage, the depth or the area matters most for the price.</p>
+<p><b>Feature engineering</b> means using your knowledge or intuition about the problem to design new features, usually by transforming or combining the original ones, so that the learning algorithm can make accurate predictions more easily. Rather than taking only the features you happened to start with, defining new ones can give a much better model.</p>
+<h3>Worked example: ten lots</h3>
+<p>Ten made-up lots, with prices that follow the area plus some noise:</p>
+<div class="tbl"><table><thead><tr><th>Lot</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th><th class="n">9</th><th class="n">10</th></tr></thead><tbody>
+<tr><td>Frontage x₁ (ft)</td><td class="n">20</td><td class="n">25</td><td class="n">30</td><td class="n">40</td><td class="n">40</td><td class="n">50</td><td class="n">60</td><td class="n">60</td><td class="n">75</td><td class="n">80</td></tr>
+<tr><td>Depth x₂ (ft)</td><td class="n">150</td><td class="n">80</td><td class="n">120</td><td class="n">60</td><td class="n">180</td><td class="n">100</td><td class="n">140</td><td class="n">70</td><td class="n">110</td><td class="n">160</td></tr>
+<tr><td>Area x₃ = x₁x₂ (sq ft)</td><td class="n">3000</td><td class="n">2000</td><td class="n">3600</td><td class="n">2400</td><td class="n">7200</td><td class="n">5000</td><td class="n">8400</td><td class="n">4200</td><td class="n">8250</td><td class="n">12800</td></tr>
+<tr><td>Price y ($1000s)</td><td class="n">136</td><td class="n">95</td><td class="n">152</td><td class="n">105</td><td class="n">261</td><td class="n">186</td><td class="n">298</td><td class="n">160</td><td class="n">290</td><td class="n">421</td></tr>
+</tbody></table></div>
+<p>The best fit for each choice of features, with its cost J (lower is better):</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Features</th><th>Best model</th><th class="n">J</th></tr></thead><tbody>
+<tr><td>x₁, x₂</td><td>f = 3.805x₁ + 1.472x₂ − 144.47</td><td class="n">143.96</td></tr>
+<tr><td>x₃ only</td><td>f = 0.0304x₃ + 37.83</td><td class="n">12.03</td></tr>
+<tr><td>x₁, x₂, x₃</td><td>f = 0.285x₁ + 0.223x₂ + 0.0273x₃ + 15.15</td><td class="n">3.57</td></tr>
+</tbody></table></div>
+<div class="ex"><b>Lot 1</b> (20 ft × 150 ft, so x₃ = 3,000, sold for 136). The model with area predicts 0.285 × 20 + 0.223 × 150 + 0.0273 × 3000 + 15.15 = 5.70 + 33.45 + 81.90 + 15.15 = <b>136.2</b> (136.4 with the unrounded parameters). The plane without area predicts 3.805 × 20 + 1.472 × 150 − 144.47 = <b>152.4</b>, 16.4 too high. Adding the one engineered feature cuts the cost from 143.96 to 3.57.</div>
+<p>With x₁ and x₂ alone, the model is a flat plane over the floor of frontage and depth. The area term \(w_3x_1x_2\) lets the surface bend, rising faster where both measurements are large:</p>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D plot of ten lots over frontage and depth, with a model surface that bends from a flat plane into a curved surface as the weight on area grows", "x": {"var": "x1", "label": "frontage (ft)", "range": [15, 85]}, "y": {"var": "x2", "label": "depth (ft)", "range": [50, 190]}, "z": {"label": "price ($1000s)", "range": [0, 560]}, "N": 24, "view": {"yaw": -0.25, "pitch": 0.3}, "data": {"front": [20, 25, 30, 40, 40, 50, 60, 60, 75, 80], "depth": [150, 80, 120, 60, 180, 100, 140, 70, 110, 160], "price": [136, 95, 152, 105, 261, 186, 298, 160, 290, 421]}, "params": [{"name": "w3", "label": "w₃ (weight on area)", "min": 0, "max": 0.04, "step": 0.0001, "value": 0, "digits": 4}], "surfaces": [{"f": "3.80506*x1 + 1.47204*x2 - 144.4717 + w3*(x1*x2 - (128.7239*x1 + 45.6694*x2 - 5837.072))", "levels": [100, 200, 300, 400]}], "points": {"data": {"x": "front", "y": "depth", "z": "price"}, "stem": "surface"}, "readout": [{"label": "Cost J", "f": "sum((3.80506*front + 1.47204*depth - 144.4717 + w3*(front*depth - (128.7239*front + 45.6694*depth - 5837.072)) - price)^2) / (2*m)", "digits": 2}, {"label": "w₁", "f": "3.80506 - 128.7239*w3", "digits": 3}, {"label": "w₂", "f": "1.47204 - 45.6694*w3", "digits": 3}, {"label": "b", "f": "-144.4717 + 5837.072*w3", "digits": 1}]}</script>
+<small>Each dot is a lot; a dashed line marks its error, the gap up or down to the model. The rings on the surface join points of equal predicted price (100, 200, 300 and 400). At w₃ = 0 the model is the best flat plane in x₁ and x₂ (J = 143.96), and the rings are straight lines. Drag w₃ to the right: for each w₃ the other parameters are refitted (the readouts), the rings curve and the surface bends to meet the dots. At w₃ ≈ 0.0273 J reaches its lowest value, 3.57. Beyond that it rises again (J = 33.63 at 0.04).</small></div>
+<h3>In code</h3>
+<pre><code>import numpy as np
+
+frontage = np.array([20, 25, 30, 40, 40, 50, 60, 60, 75, 80], dtype=float)
+depth = np.array([150, 80, 120, 60, 180, 100, 140, 70, 110, 160], dtype=float)
+price = np.array([136, 95, 152, 105, 261, 186, 298, 160, 290, 421], dtype=float)
+area = frontage * depth              # the engineered feature x3 = x1 * x2
+m = len(price)
+
+def best_fit(*features):
+    # The best w and b in one go (least squares), and the cost J there
+    A = np.column_stack(features + (np.ones(m),))
+    params = np.linalg.lstsq(A, price, rcond=None)[0]
+    J = np.sum((A @ params - price) ** 2) / (2 * m)
+    return params, J
+
+np.set_printoptions(suppress=True)   # plain decimals instead of 3.04e-02
+for name, feats in [("x1, x2    ", (frontage, depth)),
+                    ("x3 only   ", (area,)),
+                    ("x1, x2, x3", (frontage, depth, area))]:
+    params, J = best_fit(*feats)
+    print(f"{name}: w and b = {params.round(4)},  J = {J:.2f}")</code></pre>
+<p><code>np.linalg.lstsq</code> finds the parameters with the lowest cost directly, without gradient descent. It is used here only to compare the three choices of features quickly. If you train with gradient descent instead, scale the features first: area runs from 2,000 to 12,800 while frontage runs from 20 to 80.</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>A grocery store records, for each product, the number of items sold per week and the price per item. Which engineered feature helps predict its revenue?</summary><p>Items sold per week × price per item: the weekly revenue from that product. Dividing one by the other gives nothing useful.</p></details>
+<details><summary>Why keep x₁ and x₂ in the model after adding the area x₃?</summary><p>So the data can decide. If area is what matters, w₃ carries most of the weight; if frontage matters in its own right, w₁ keeps a sizeable value.</p></details>
+<details><summary>The area x₃ ranges from 2,000 to 12,800 and the frontage from 20 to 80. What should you do before running gradient descent?</summary><p>Scale the features, for example with z-score normalization, so they take comparable ranges.</p></details>
+<p class="warn">An engineered feature is a feature like any other: it needs scaling too.</p>
+</aside>
+</div></section>
+
+<section class="band" id="poly"><div class="wrap sec">
+<div class="main">
+<h2>Polynomial regression fits curves with powers of a feature</h2>
+<p>So far every model has been a straight line, or a flat plane. Combine multiple linear regression with feature engineering and you get <b>polynomial regression</b>, which fits curves: non-linear functions of the input. The trick is to use powers of a feature as extra features.</p>
+<p>Take house prices against size x. If a straight line doesn’t fit the data well, try a <b>quadratic</b>, with the size and the size squared as features. A quadratic eventually comes back down, though, and bigger houses shouldn’t get cheaper. A <b>cubic</b>, adding the size cubed, can keep rising. Another option is the <b>square root</b> of x, which gets less steep as x grows but never flattens out completely and never comes back down.</p>
+<div class="box eq">\[ \begin{gathered} \text{quadratic} \\ f_{\vec{w},b}(x) = w_1x + w_2x^2 + b \\[10pt] \text{cubic} \\ f_{\vec{w},b}(x) = w_1x + w_2x^2 + w_3x^3 + b \\[10pt] \text{square root} \\ f_{\vec{w},b}(x) = w_1x + w_2\sqrt{x} + b \end{gathered} \]</div>
+<p>This is still linear regression. In the cubic, the features are \(x_1 = x\), \(x_2 = x^2\) and \(x_3 = x^3\), and the model is \(w_1x_1 + w_2x_2 + w_3x_3 + b\): a sum of weights times features, exactly as in <a href="#multi">multiple linear regression</a>. The same cost and the same gradient descent apply. Only the features are new.</p>
+<h3>Worked example: four models for one dataset</h3>
+<p>Sixteen made-up houses whose price rises quickly with size at first, then more slowly:</p>
+<div class="tbl"><table><thead><tr><th>Size x (sq ft)</th><th class="n">100</th><th class="n">150</th><th class="n">250</th><th class="n">350</th><th class="n">500</th><th class="n">650</th><th class="n">800</th><th class="n">1000</th></tr></thead><tbody>
+<tr><td>Price y ($1000s)</td><td class="n">73</td><td class="n">118</td><td class="n">146</td><td class="n">197</td><td class="n">221</td><td class="n">279</td><td class="n">302</td><td class="n">360</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Size x (sq ft)</th><th class="n">1200</th><th class="n">1450</th><th class="n">1700</th><th class="n">1950</th><th class="n">2200</th><th class="n">2500</th><th class="n">2750</th><th class="n">3000</th></tr></thead><tbody>
+<tr><td>Price y ($1000s)</td><td class="n">379</td><td class="n">437</td><td class="n">465</td><td class="n">517</td><td class="n">535</td><td class="n">590</td><td class="n">626</td><td class="n">641</td></tr>
+</tbody></table></div>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Sixteen houses with four fitted curves: a straight line, a quadratic that turns down beyond the data, a cubic that turns up, and a square-root curve that keeps rising slowly", "height": 340, "x": {"var": "x", "label": "size (sq ft)", "range": [0, 5200]}, "y": {"label": "price ($1000s)", "range": [0, 1000]}, "data": {"size": [100, 150, 250, 350, 500, 650, 800, 1000, 1200, 1450, 1700, 1950, 2200, 2500, 2750, 3000], "price": [73, 118, 146, 197, 221, 279, 302, 360, 379, 437, 465, 517, 535, 590, 626, 641]}, "params": [{"name": "s", "label": "size", "min": 0, "max": 5000, "step": 50, "value": 4000, "digits": 0}], "curves": [{"f": "0.188801*x + 125.384", "label": "straight line", "color": "muted", "dash": true}, {"f": "0.308265*x - 4.0626e-5*x^2 + 74.5717", "label": "quadratic", "color": "err"}, {"f": "0.403967*x - 1.21998e-4*x^2 + 1.79751e-8*x^3 + 52.561", "label": "cubic", "color": "acc"}, {"f": "0.00917462*x + 12.0821*sqrt(x) - 41.6798", "label": "square root", "color": "alt"}], "points": [{"data": {"x": "size", "y": "price"}, "marker": "x", "color": "ink"}], "lines": [{"x": "s", "color": "muted"}], "readout": [{"label": "Straight line", "f": "0.188801*s + 125.384", "digits": 0}, {"label": "Quadratic", "f": "0.308265*s - 4.0626e-5*s^2 + 74.5717", "digits": 0}, {"label": "Cubic", "f": "0.403967*s - 1.21998e-4*s^2 + 1.79751e-8*s^3 + 52.561", "digits": 0}, {"label": "Square root", "f": "0.00917462*s + 12.0821*sqrt(s) - 41.6798", "digits": 0}]}</script>
+<small>Crosses are the houses; the curves are the best fit of each model. Drag the size slider and read each model’s predicted price (in $1000s) under the plot. Inside the data, from 100 to 3,000 sq ft, the three curved models agree closely, and the straight line misses the bend. Beyond it they part ways: the quadratic peaks at about 3,790 sq ft and then predicts lower prices for bigger houses, the cubic shoots up, and the square-root model keeps rising gently.</small></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Model</th><th>Best fit</th><th class="n">J</th><th class="n">Predicted at 4,000 sq ft</th></tr></thead><tbody>
+<tr><td>Straight line</td><td>0.1888x + 125.4</td><td class="n">527.35</td><td class="n">880.6</td></tr>
+<tr><td>Quadratic</td><td>0.3083x − 0.00004063x² + 74.57</td><td class="n">99.60</td><td class="n">657.6</td></tr>
+<tr><td>Cubic</td><td>0.4040x − 0.0001220x² + 0.00000001798x³ + 52.56</td><td class="n">51.42</td><td class="n">866.9</td></tr>
+<tr><td>Square root</td><td>0.009175x + 12.08√x − 41.68</td><td class="n">33.22</td><td class="n">759.2</td></tr>
+</tbody></table></div>
+<p>The square-root model fits these houses best (lowest J) and behaves sensibly beyond the data. How to choose between features and models systematically, by measuring how well each performs, comes in Course 2. For now the point is that you have a choice of features, and feature engineering together with polynomial functions can give a much better model.</p>
+<h3>Powers make feature scaling essential</h3>
+<p>Powers of a feature take wildly different ranges. If size runs from 1 to 1,000 sq ft, then size² runs from 1 to 1,000,000 and size³ from 1 to 1,000,000,000. For the sixteen houses:</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th class="n">Smallest</th><th class="n">Largest</th><th class="n">After z-score normalization</th></tr></thead><tbody>
+<tr><td>x</td><td class="n">100</td><td class="n">3,000</td><td class="n">−1.27 to 1.83</td></tr>
+<tr><td>x²</td><td class="n">10,000</td><td class="n">9,000,000</td><td class="n">−0.88 to 2.28</td></tr>
+<tr><td>x³</td><td class="n">1,000,000</td><td class="n">27,000,000,000</td><td class="n">−0.71 to 2.59</td></tr>
+<tr><td>√x</td><td class="n">10</td><td class="n">54.8</td><td class="n">−1.62 to 1.54</td></tr>
+</tbody></table></div>
+<p>With gradient descent, apply feature scaling to bring these into comparable ranges. Without it, any α small enough for the x³ feature leaves the others barely moving, and anything larger diverges.</p>
+<div class="ex"><b>Gradient descent picks the right power.</b> Take x = 0, 1, …, 19 and y = 1 + x², and give gradient descent the features x, x² and x³. On the raw features (x³ reaches 6,859), α = 0.00001 overflows within 100 iterations, and α = 0.0000001 gives w ≈ (0.012, 0.079, 0.055) and J ≈ 342 after 1,000: the wrong mix. After z-score normalization, α = 0.5 for 10,000 iterations gives w ≈ (0.04, 113.4, 0.06) and b = 124.5: almost all the weight is on x², the feature that really matters. In original units that is 113.4 ÷ 113.49 ≈ 1.00 times x², with an intercept of about 0.99: gradient descent has recovered y ≈ 1 + x².</div>
+<pre><code>import numpy as np
+
+np.set_printoptions(suppress=True)  # plain decimals instead of 1.134e+02
+
+x = np.arange(0, 20)
+y = 1 + x**2
+X = np.c_[x, x**2, x**3]           # engineered features: x, x squared, x cubed
+print("feature max:", X.max(axis=0))
+
+def gradient_descent(X, y, alpha, iters):
+    m, n = X.shape
+    w, b = np.zeros(n), 0.0
+    for _ in range(iters):
+        err = X @ w + b - y
+        w = w - alpha * (X.T @ err) / m
+        b = b - alpha * err.mean()
+    return w, b, np.sum((X @ w + b - y) ** 2) / (2 * m)
+
+w, b, J = gradient_descent(X, y, alpha=1e-7, iters=1000)
+print("raw features:    w =", w.round(3), " J =", round(J, 1))
+
+mu, sigma = X.mean(axis=0), X.std(axis=0)
+w, b, J = gradient_descent((X - mu) / sigma, y, alpha=0.5, iters=10000)
+print("scaled features: w =", w.round(2), " b =", round(b, 2), " J =", round(J, 6))
+print("weight on x squared, in original units:", round(w[1] / sigma[1], 3))</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>True or false: with polynomial regression, the predicted values \(f_{\vec{w},b}(x)\) don’t have to be a straight line (a linear function) of the input feature x.</summary><p>True. The model is linear in the parameters, but with features such as x² and x³ it is a curve in x.</p></details>
+<details><summary>Size ranges from 1 to 1,000 sq ft. What ranges do x² and x³ take, and what follows?</summary><p>1 to 1,000,000 and 1 to 1,000,000,000. Scale the features before running gradient descent.</p></details>
+<details><summary>Is \(f = w_1x + w_2x^2 + b\) still linear regression?</summary><p>Yes: it is multiple linear regression with the features x and x². Cost, gradients and updates are unchanged.</p></details>
+<p class="warn">Here x² means x squared, a power. That is not the superscript \(x^{(2)}\), which is the second training example.</p>
+<p class="warn">Polynomials can behave wildly outside the range of the training data. Check what a model predicts there before trusting it.</p>
+</aside>
+</div></section>
+
+<section class="band" id="sklearn"><div class="wrap sec">
+<div class="main">
+<h2>scikit-learn trains the same models in a few lines</h2>
+<p><b>scikit-learn</b> is a very widely used open-source machine learning library for Python, used by many practitioners in many of the top AI, internet and machine learning companies. If you use machine learning in your job, there is a good chance you will train models with tools like it. It still matters that you can implement linear regression yourself, so the library isn’t a black box you can’t reason about or debug. But in practice a few library calls do the work.</p>
+<h3>Gradient descent: StandardScaler and SGDRegressor</h3>
+<ul>
+<li><code>StandardScaler()</code> does z-score normalization, as in <a href="#scaling">feature scaling</a>. <code>fit_transform(X)</code> computes each feature’s mean and standard deviation from the training data and scales it; afterwards <code>mean_</code> holds μ and <code>scale_</code> holds σ.</li>
+<li><code>scaler.transform(X_new)</code> scales new data with the <b>training</b> μ and σ. Use it, not <code>fit_transform</code>, on anything you predict.</li>
+<li><code>SGDRegressor(max_iter=1000)</code> is linear regression trained by <b>stochastic gradient descent</b>, a version of gradient descent that updates w and b after each training example instead of after a pass over all m (the batch version from <a href="c1w1.html#gdlr">Week 1</a>). <code>max_iter</code> caps the passes over the data.</li>
+<li><code>fit(X, y)</code> trains the model and <code>predict(X)</code> makes predictions. Afterwards <code>coef_</code> holds w, <code>intercept_</code> holds b and <code>n_iter_</code> the number of passes run.</li>
+</ul>
+<pre><code>import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import SGDRegressor
+
+# The ten houses from the feature scaling section: size (sq ft), bedrooms -&gt; price ($1000s)
+X = np.array([[300, 0], [450, 2], [640, 3], [880, 4], [1020, 1],
+              [1250, 5], [1500, 2], [1700, 3], [1800, 1], [2000, 3]], dtype=float)
+y = np.array([89, 183, 270, 330, 213, 420, 307, 360, 284, 394], dtype=float)
+
+scaler = StandardScaler()
+X_norm = scaler.fit_transform(X)              # z-score: (x - mean) / standard deviation
+print("peak to peak before:", np.ptp(X, axis=0), " after:", np.ptp(X_norm, axis=0).round(2))
+
+sgdr = SGDRegressor(max_iter=1000, random_state=0)
+sgdr.fit(X_norm, y)
+print("passes over the data:", sgdr.n_iter_)
+print("w (scaled units):", sgdr.coef_.round(2), " b:", sgdr.intercept_.round(2))
+
+# Back to original units: divide by sigma, and move the mean into b
+w = sgdr.coef_ / scaler.scale_
+b = sgdr.intercept_[0] - np.sum(sgdr.coef_ * scaler.mean_ / scaler.scale_)
+print("w (per sq ft, per bedroom):", w.round(4), " b:", round(b, 2))
+
+x_new = scaler.transform([[1200, 3]])         # scale with the training mean and sigma
+print("prediction for 1200 sq ft, 3 bedrooms:", sgdr.predict(x_new).round(1))</code></pre>
+<p>Stochastic gradient descent lands close to the exact minimum but not on it: w ≈ (55.84, 66.36) and b ≈ 284.76 in scaled units, against the exact 55.83, 66.40 and 285. Your numbers can differ slightly with the library version. In original units that is about 0.0996 per sq ft and 46.5 per bedroom, the same model as in the feature scaling section.</p>
+<h3>No gradient descent at all: LinearRegression</h3>
+<p><code>LinearRegression</code> solves for the best w and b directly by least squares, the same idea as the <a href="#normal">normal equation</a>. There is no learning rate and no iterations, so feature scaling isn’t needed.</p>
+<pre><code>import numpy as np
+from sklearn.linear_model import LinearRegression
+
+X = np.array([[300, 0], [450, 2], [640, 3], [880, 4], [1020, 1],
+              [1250, 5], [1500, 2], [1700, 3], [1800, 1], [2000, 3]], dtype=float)
+y = np.array([89, 183, 270, 330, 213, 420, 307, 360, 284, 394], dtype=float)
+
+lr = LinearRegression()        # no learning rate, no iterations, no scaling needed
+lr.fit(X, y)
+print("w:", lr.coef_.round(4), " b:", round(lr.intercept_, 2))
+print("prediction for 1200 sq ft, 3 bedrooms:", lr.predict([[1200, 3]]).round(1))
+print("cost J:", round(np.sum((lr.predict(X) - y) ** 2) / (2 * len(y)), 2))</code></pre>
+<p>It finds w = (0.0996, 46.4861) and b = 58.49, predicts 317.5 for the new house (SGDRegressor said 317.2), and the cost is 20.65, the minimum. The figure shows this model.</p>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D plot of the ten houses and the plane LinearRegression fits over size and bedrooms, with a marker for a new house whose size and bedrooms are set by sliders", "x": {"var": "x1", "label": "size (sq ft)", "range": [200, 2100]}, "y": {"var": "x2", "label": "bedrooms", "range": [0, 5]}, "z": {"label": "price ($1000s)", "range": [50, 520]}, "N": 8, "view": {"yaw": -0.55, "pitch": 0.42}, "views": false, "data": {"size": [300, 450, 640, 880, 1020, 1250, 1500, 1700, 1800, 2000], "beds": [0, 2, 3, 4, 1, 5, 2, 3, 1, 3], "price": [89, 183, 270, 330, 213, 420, 307, 360, 284, 394]}, "params": [{"name": "s", "label": "new house: size", "min": 300, "max": 2000, "step": 10, "value": 1200, "digits": 0}, {"name": "nb", "label": "bedrooms", "min": 0, "max": 5, "step": 1, "value": 3, "digits": 0}], "surfaces": [{"f": "0.0996055*x1 + 46.4861*x2 + 58.4887", "style": "flat"}], "points": {"data": {"x": "size", "y": "beds", "z": "price"}, "stem": "surface"}, "curves": [{"x": "s", "y": "nb", "z": "50 + t*(0.0996055*s + 46.4861*nb + 58.4887 - 50)", "t": [0, 1], "color": "acc", "width": 3.5, "label": "new house"}], "readout": [{"label": "Predicted price ($1000s)", "f": "0.0996055*s + 46.4861*nb + 58.4887", "digits": 1}]}</script>
+<small>The plane is price = 0.0996 × size + 46.49 × bedrooms + 58.49, fitted by <code>LinearRegression</code>. Dots are the ten houses; they sit close to the plane, since the cost is only 20.65. The blue post rises from the floor to the plane at the new house: set its size and bedrooms with the sliders, and the readout gives the prediction, what <code>lr.predict</code> returns. Drag the plot to turn it.</small></div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>You scaled the training set with <code>fit_transform</code> and trained an SGDRegressor on it. How do you predict the price of a new house?</summary><p><code>sgdr.predict(scaler.transform(X_new))</code>. Use <code>transform</code>, so the new house is scaled with the training mean and standard deviation. <code>fit_transform</code> would compute new ones from the new data.</p></details>
+<details><summary>Why doesn’t LinearRegression need a learning rate?</summary><p>It doesn’t use gradient descent. It solves for the best w and b directly.</p></details>
+<details><summary>If scikit-learn does it in a few lines, why learn to implement gradient descent yourself?</summary><p>So the library isn’t a black box: you understand what it does, and can choose α, scale features, read learning curves and debug when training goes wrong.</p></details>
+<p class="warn">scikit-learn expects X as a 2-D array, one row per example and one column per feature. With a single feature, use <code>x.reshape(-1, 1)</code>.</p>
+</aside>
 </div></section>
 
 <section class="band" id="lab"><div class="wrap sec">
@@ -171,8 +633,8 @@ print(f)                  # -35.0</code></pre>
 </aside>
 </div></section>
 </main>
-<div class="pager"><a href="c1w1.html">← Course 1, Week 1</a><a href="./">Handbook contents</a></div>
-<footer>Written from the notes and transcript of the study session on 6 Dec 2026, with formulas checked against the course slides. The graded-lab section follows the lab’s own notation.</footer>
+<div class="pager"><a href="c1w1.html">← Course 1, Week 1</a><a href="./">Handbook contents</a><a href="c1w3.html">Course 1, Week 3 →</a></div>
+<footer>Written from the notes and transcripts of the study sessions on 6 and 7 Dec 2026, with formulas checked against the course slides. The graded-lab section follows the lab’s own notation.</footer>
 
 <script src="assets/handbook.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>

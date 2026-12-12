@@ -2,10 +2,12 @@
 #
 # topics:    syllabus topic id -> the handbook section that explains it (page.html#section-id).
 #            A topic is ticked on the dashboard once it is listed here.
-# sessions:  one entry per study-session file in the private notes repo, oldest first.
-#            `file` is the file name in the notes repo's sessions/ folder; a file that is not
-#            listed here yet counts as a new session waiting to be written up.
-#            `topics` are the syllabus topics that session covered.
+# sessions:  one entry per study day, oldest first. A day is a folder in the private notes
+#            repo, sessions/YYYY-MM-DD/.
+#            `files` lists that folder's files the write-up used (paths under sessions/). A
+#            day that isn't listed, or whose folder has a file not listed here, counts as
+#            waiting to be written up.
+#            `topics` are the syllabus topics that day covered.
 
 topics:
   c1w1-what: c1w1.html#what
@@ -21,17 +23,56 @@ topics:
   c1w2-vector: c1w2.html#vector
   c1w2-gdmulti: c1w2.html#gdmulti
   c1w2-normal: c1w2.html#normal
+  c1w2-scaling: c1w2.html#scaling
+  c1w2-convergence: c1w2.html#convergence
+  c1w2-choose-alpha: c1w2.html#choose-alpha
+  c1w2-features: c1w2.html#features
+  c1w2-poly: c1w2.html#poly
+  c1w2-sklearn: c1w2.html#sklearn
+  c1w3-logreg: c1w3.html#logreg
+  c1w3-boundary: c1w3.html#boundary
+  c1w3-loss: c1w3.html#loss
+  c1w3-gd: c1w3.html#gd
+  c1w3-overfit: c1w3.html#overfit
+  c1w3-reg: c1w3.html#reg
+  c2w1-intuition: c2w1.html#intuition
+  c2w1-layers: c2w1.html#layers
+  c2w1-forward: c2w1.html#forward
+  c2w1-tf: c2w1.html#tf
 
 sessions:
-  - file: 2026-11-29.docx
-    date: 2026-11-29
+  - date: 2026-11-29
+    files:
+      - "2026-11-29/Meeting started 2026_11_29 10_36 EST - Notes by Gemini.docx"
     topics: [c1w1-what, c1w1-supervised, c1w1-unsupervised, c1w1-jupyter]
-  - file: 2026-12-02.docx
-    date: 2026-12-02
+  - date: 2026-12-02
+    files:
+      - "2026-12-02/Meeting started 2026_12_02 10_34 EST - Notes by Gemini.docx"
     topics: [c1w1-supervised, c1w1-linreg, c1w1-cost]
-  - file: 2026-12-03.docx
-    date: 2026-12-03
+  - date: 2026-12-03
+    files:
+      - "2026-12-03/Meeting started 2026_12_03 11_16 EST - Notes by Gemini.docx"
     topics: [c1w1-cost, c1w1-gd]
-  - file: 2026-12-06.docx
-    date: 2026-12-06
+  - date: 2026-12-06
+    files:
+      - "2026-12-06/Meeting started 2026_12_06 07_34 EST - Notes by Gemini.docx"
     topics: [c1w1-linreg, c1w1-cost, c1w1-gd, c1w1-alpha, c1w1-gdlr, c1w2-multi, c1w2-vector, c1w2-gdmulti, c1w2-normal]
+  - date: 2026-12-07
+    files:
+      - "2026-12-07/Meeting started 2026_12_07 10_49 EST - Notes by Gemini.docx"
+    topics: [c1w2-scaling, c1w2-convergence, c1w2-choose-alpha, c1w2-features, c1w2-poly, c1w2-sklearn]
+  - date: 2026-12-08
+    files:
+      - "2026-12-08/Meeting started 2026_12_08 08_52 EST - Notes by Gemini.docx"
+    topics: [c1w3-logreg]
+  - date: 2026-12-09
+    files:
+      - "2026-12-09/Meeting started 2026_12_09 07_59 EST - Notes by Gemini.docx"
+      - "2026-12-09/Meeting started 2026_12_09 11_22 EST - Notes by Gemini.docx"
+    topics: [c1w3-logreg, c1w3-boundary, c1w3-loss, c1w3-gd, c1w3-overfit, c1w3-reg]
+  - date: 2026-12-11
+    files:
+      - "2026-12-11/Meeting started 2026_12_11 00_00 EST - Notes by Gemini.docx"
+      - "2026-12-11/Meeting started 2026_12_11 00_32 EST - Notes by Gemini.docx"
+      - "2026-12-11/Meeting started 2026_12_11 21_09 EST - Notes by Gemini.docx"
+    topics: [c2w1-intuition, c2w1-layers, c2w1-forward, c2w1-tf]

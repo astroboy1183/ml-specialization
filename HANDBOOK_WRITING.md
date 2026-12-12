@@ -6,12 +6,15 @@ whole file before you start.
 
 ## What you get
 
-Each new session is extracted to `work/sessions/<date>/`:
+Each study day is a folder in the private notes repo (`sessions/YYYY-MM-DD/`) and is
+extracted to `work/sessions/<date>/`:
 
-- `notes.txt`: the meeting notes and the full transcript, with `[IMAGE name]` where a
-  slide screenshot appeared.
-- `images/`: those slide screenshots. Open them: they are the most reliable source
-  for formulas, notation and numbers.
+- `notes.txt`: every file of that day, each under a `# FILE: <name>` heading. A day can
+  have several meetings. Each Gemini file holds short notes, long notes and the full
+  transcript, with `[IMAGE name]` where a slide screenshot appeared.
+- `images/`: those slide screenshots, named `1-image3.jpg` for the first file's
+  `image3.jpg` and so on. Open them: they are the most reliable source for formulas,
+  notation and numbers.
 
 The notes come from automatic transcription of a study session of the
 [Machine Learning Specialization](https://www.coursera.org/specializations/machine-learning-introduction).
@@ -22,8 +25,9 @@ They contain course content, conversation, and some personal talk.
 1. New or extended handbook pages in `handbook/`, one page per syllabus week, named
    after the week id in `syllabus.yaml` (`c1w3.html`, `c2w1.html` and so on).
 2. An updated `coverage.yaml`:
-   - add one `sessions` entry for each new session (`file` exactly as in the notes repo,
-     `date`, and the syllabus topic ids the session covered);
+   - add one `sessions` entry per study day: `date`, `files` (that day's files exactly as
+     given, paths under `sessions/`), and the syllabus topic ids the day covered. If the day
+     is already listed, it has new files: add them to its `files` and extend its `topics`;
    - map every topic the handbook now explains to its section (`c1w3-logreg: c1w3.html#logreg`).
 3. Nothing else. Don't edit `build/`, `dashboard/`, `tools/`, `tests/`, `.github/`,
    `syllabus.yaml`, or `handbook/assets/`.
@@ -54,8 +58,25 @@ for that week and every topic already in `coverage.yaml`. Extend an existing sec
 rather than repeating it. Each idea appears once in the whole handbook. Link back with
 `<a href="c1w1.html#cost">` instead of explaining something twice.
 
-**Cover everything.** Every course topic the session discusses must end up in the
-handbook, explained in full.
+**Cover everything, in depth.** Every course topic the session discusses must end up in
+the handbook, explained in full: what it is, why it matters, the formula with every symbol
+explained, at least one worked example with real numbers, and the common mistakes (the
+quizzes discussed in sessions are a good guide to these). A reader who missed the session
+should be able to learn the topic from the page alone.
+
+**Show it.** Give every topic that has a shape an interactive figure (`FIGURES.md`):
+
+- a 3D surface wherever something depends on two inputs: cost surfaces over (w, b), a
+  model plane over two features, a sigmoid surface over two features with its decision
+  boundary, two surfaces compared side by side;
+- a 2D plot with sliders where one parameter changes a curve: the sigmoid, polynomial fits,
+  learning curves, a decision boundary in the plane of two features, a contour plot with
+  a gradient descent path;
+- a network diagram for neural networks, with weights when forward propagation is the
+  point.
+
+A figure must make its point at a glance and say in its caption what to try. Work out
+every number a figure or caption claims by running Python first.
 
 ## How a page is built
 
@@ -71,9 +92,14 @@ already exist in `handbook/assets/handbook.css`.
 - Tables go in `<div class="tbl">`.
 - Code goes in `<pre><code>…</code></pre>` (escape `<`, `>` and `&`). Each block must run
   on its own: import what it needs, define its data, and `print` its results. The page
-  turns every block into a runnable cell (Pyodide with NumPy and Matplotlib), and the
-  build also puts the page's blocks, in order, into that week's notebook (`build/notebooks.py`),
-  under the heading of the section they sit in. Test each block with `python3` first.
+  turns every block into a runnable cell (Pyodide with NumPy, Matplotlib, pandas and
+  scikit-learn), and the build also puts the page's blocks, in order, into that week's
+  notebook (`build/notebooks.py`), under the heading of the section they sit in. Test each
+  block with `python3` first.
+- TensorFlow doesn't run in the browser. Put TensorFlow code in `<pre data-run="colab"><code>`:
+  the page then says to run it in Google Colab instead of showing a Run button. Where you
+  can, follow it with the same computation in NumPy in an ordinary block, so the reader
+  can still run it.
 - Copy the top bar from an existing week page unchanged: it links to the dashboard, the
   handbook contents and the notebooks.
 - Add the section to the page's nav, and update the footer's list of session dates.
@@ -81,7 +107,9 @@ already exist in `handbook/assets/handbook.css`.
   if it exists, and fix the previous page's pager so it links to the new page.
 - Never copy slide screenshots or other course files into the site: they are the
   course's material. Explain with words, tables, formulas and code instead.
-- Interactive figures in `handbook/assets/handbook.js` are out of scope for the workflow.
+- Figures are written in the page as `data-fig` specs (`FIGURES.md`). Don't edit
+  `handbook/assets/`; if a figure needs something the spec can't do, choose a different
+  figure.
 
 ## Before you finish
 
@@ -93,5 +121,6 @@ python build/build.py --out site --notes notes
 ```
 
 The tests check that every link in `coverage.yaml` reaches a real section, that ids are
-unique, and (when the notes repo is checked out) that no name from its `blocklist.txt`
-appears anywhere in the handbook.
+unique, that every figure spec parses and its formulas only use names it knows, that every
+code block is valid Python, and (when the notes repo is checked out) that no name from its
+`blocklist.txt` appears anywhere in the handbook.

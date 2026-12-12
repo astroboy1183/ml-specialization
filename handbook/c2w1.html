@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course 2, Week 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/handbook.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a><a href="../lab/tree/">Notebooks</a></div>
+<header class="band hero">
+<div class="wrap">
+<h1>Course 2, Week 1: neural networks and how they make predictions</h1>
+<p class="lede">Course 2 opens with neural networks: where they came from and why they took off, how a single neuron is a little logistic regression unit, how layers of neurons learn their own features, and how a trained network makes a prediction by forward propagation, by hand and in TensorFlow. Every network on this page can be stepped through: press <b>Next layer</b> and watch the numbers flow from left to right.</p>
+</div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+<b>Week 1</b><a href="#intuition">Neurons and the brain</a><a href="#demand">Demand prediction</a><a href="#images">Recognising images</a><a href="#layers">Layers</a><a href="#forward">Forward propagation</a><a href="#tf">TensorFlow</a>
+</div></nav>
+
+<main>
+<section class="band" id="intuition"><div class="wrap sec">
+<div class="main">
+<h2>Neural networks began as an attempt to mimic the brain</h2>
+<p>Course 2 of the specialization is about two of the most powerful and widely used families of learning algorithms: <b>neural networks</b> (also called <b>deep learning</b> algorithms) and <b>decision trees</b>. It also gives practical advice on building machine learning systems, so that you make good decisions, such as whether to spend more time collecting data or to buy a bigger GPU for a bigger network, instead of spending six months on an approach that was never going to work.</p>
+<div class="tbl"><table><thead><tr><th>Week</th><th>Topic</th></tr></thead><tbody>
+<tr><td>1 (this page)</td><td>How neural networks work, and how they make predictions (<b>inference</b>)</td></tr>
+<tr><td>2</td><td><b>Training</b> a neural network: fitting its parameters to a training set of labelled examples (x, y)</td></tr>
+<tr><td>3</td><td>Practical advice for building machine learning systems</td></tr>
+<tr><td>4</td><td>Decision trees: less hyped than neural networks, but widely used and very powerful</td></tr>
+</tbody></table></div>
+<div class="ex"><b>Example: inference versus training.</b> Suppose someone has trained a neural network and posted its parameters on the internet. If you download those parameters and use the network to make predictions on your own data, that is <b>inference</b>, the subject of this week. Finding good parameters from a labelled training set yourself is <b>training</b>, the subject of next week.</div>
+<h3>A short history</h3>
+<p>The first neural networks were written to mimic how the biological brain learns and thinks, since the brain is still more capable than anything we have built. Today’s networks work very differently from the brain, but the name and some of the ideas remain.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>
+<tr><td>1950s</td><td>Work on neural networks starts, then falls out of favour for a while.</td></tr>
+<tr><td>1980s and early 1990s</td><td>Popular again, with real successes such as <b>handwritten digit recognition</b>, used to read postal codes for routing mail and dollar amounts on handwritten cheques.</td></tr>
+<tr><td>Late 1990s</td><td>Out of favour again.</td></tr>
+<tr><td>From about 2005</td><td>A resurgence, under the new brand <b>deep learning</b>. The two terms mean much the same thing; “deep learning” just sounded better.</td></tr>
+<tr><td>Speech recognition</td><td>The first area modern deep learning transformed. Li Deng and Geoffrey Hinton were among the researchers behind it.</td></tr>
+<tr><td>2012</td><td>The “ImageNet moment” brings deep learning to <b>computer vision</b>, where it caught much wider attention.</td></tr>
+<tr><td>Since then</td><td>Text (natural language processing), then climate change, medical imaging, online advertising, product recommendations and many more.</td></tr>
+</tbody></table></div>
+<h3>Biological neurons and artificial ones</h3>
+<p>All human thought comes from neurons in the brain sending electrical impulses to one another and sometimes forming new connections. A neuron receives impulses from other neurons, does some computation, and sends its own impulses on, where they become the inputs of further neurons. An artificial neuron is a very simplified mathematical model of this.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Biological neuron</th><th>Artificial neuron</th></tr></thead><tbody>
+<tr><td>Inputs</td><td>Electrical impulses arriving through the input wires, the <b>dendrites</b></td><td>One or more numbers</td></tr>
+<tr><td>Computation</td><td>In the <b>cell body</b>, which holds the nucleus</td><td>A small calculation (the next section shows exactly which)</td></tr>
+<tr><td>Output</td><td>Impulses sent along the output wire, the <b>axon</b>, to other neurons</td><td>One number, which can be an input to other neurons</td></tr>
+</tbody></table></div>
+<p>You don’t need to remember the biological terms. In practice you never build one neuron at a time: a network simulates many neurons at once, each taking in a few numbers and putting out a number.</p>
+<p class="warn">Don’t take the brain analogy too seriously. We still know very little about how the brain works (neuroscience keeps making fundamental discoveries), so copying what we know of it won’t get us far. Researchers now design networks using engineering principles: whatever works best. Even so, these extremely simplified neurons are enough to build very powerful algorithms.</p>
+<h3>Why now? More data, and networks big enough to use it</h3>
+<p>The ideas are decades old, so why have neural networks taken off only in the last fifteen years or so? Plot the <b>performance</b> (accuracy) of a learning algorithm against the <b>amount of data</b> it learns from:</p>
+<ul>
+<li>With the internet, mobile phones and the digitisation of society, the data available for many applications has kept growing. Orders and health records that used to be on paper are now digital records.</li>
+<li><b>Traditional</b> algorithms such as linear and logistic regression can’t make use of all that data: feed them more and their performance soon levels off.</li>
+<li>A <b>small</b> neural network does better, a <b>medium</b> one (more neurons) better still, and for some applications the performance of a <b>very large</b> network just keeps going up with more data.</li>
+<li>So with big data and a big enough network you can reach performance that earlier algorithms never could, in speech recognition, image recognition, language and more. Training big networks needs a lot of computation, and faster processors, especially <b>GPUs</b> (graphics processing units, designed for computer graphics), made that possible.</li>
+</ul>
+<div class="pane f3" data-fig="2d">
+<script type="application/json">{"alt": "Illustration, not measured data: performance against amount of data for traditional machine learning and for small, medium and large neural networks", "x": {"var": "x", "label": "amount of data", "range": [0, 12]}, "y": {"label": "performance", "range": [0, 1]}, "params": [{"name": "D", "label": "Amount of data", "min": 0.5, "max": 12, "step": 0.1, "value": 1, "digits": 1}], "curves": [{"f": "0.95*(1 - exp(-x/3.8))", "label": "large neural network", "color": "acc"}, {"f": "0.68*(1 - exp(-x/2.72))", "label": "medium neural network", "color": "alt"}, {"f": "0.5*(1 - exp(-x/2))", "label": "small neural network", "color": "ink"}, {"f": "0.3*(1 - exp(-x/1.2))", "label": "traditional ML (linear, logistic regression)", "color": "muted", "dash": true}], "lines": [{"x": "D"}], "readout": [{"label": "Traditional ML", "f": "0.3*(1 - exp(-D/1.2))"}, {"label": "Small network", "f": "0.5*(1 - exp(-D/2))"}, {"label": "Medium network", "f": "0.68*(1 - exp(-D/2.72))"}, {"label": "Large network", "f": "0.95*(1 - exp(-D/3.8))"}]}</script>
+<small>An illustration of the idea, not measurements: the curves are made up to show the shape. Drag <b>Amount of data</b> from left to right. With little data (1) the four algorithms score about the same, 0.17 to 0.22. With big data (12) traditional ML has stalled at 0.30, while the large network reaches 0.91 and is still climbing.</small></div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>You download a trained network’s parameters and use it to label your photos. Is that training or inference?</summary><p>Inference: you only use the parameters to make predictions. Training is finding the parameters from labelled data.</p></details>
+<details><summary>Why did neural networks take off only recently, although the ideas are decades old?</summary><p>Two things came together: far more digital data, which large networks (unlike traditional algorithms) can keep turning into better performance, and faster hardware such as GPUs to train those large networks.</p></details>
+<details><summary>Do modern neural networks work the way the brain does?</summary><p>No. They were inspired by the brain, but an artificial neuron is a vastly simplified model, and today’s networks are designed by engineering principles rather than by copying biology.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="demand"><div class="wrap sec">
+<div class="main">
+<h2>A neuron is a little logistic regression unit</h2>
+<p>The running example is <b>demand prediction</b>. You sell T-shirts and want to know whether a particular T-shirt will be a <b>top seller</b>: yes or no. You have data on T-shirts sold at different prices and on which of them became top sellers. Retailers use predictions like this to plan inventory and marketing: if a shirt is likely to sell well, they buy more stock in advance.</p>
+<h3>One neuron</h3>
+<p>With one input feature, <b>x = price</b>, this is a job for logistic regression (<a href="c1w3.html">Course 1, Week 3</a>): fit a sigmoid curve to the data. The output used to be written \(f(x)\). To build neural networks we call it <b>a</b>, for <b>activation</b>:</p>
+<div class="box eq">\[ a = g(wx + b) = \frac{1}{1 + e^{-(wx+b)}} \]</div>
+<ul>
+<li><b>a</b>, the <b>activation</b>, is a term from neuroscience: how strongly a neuron is sending a high output to the neurons downstream from it. Here it is the predicted probability that the T-shirt is a top seller.</li>
+<li><b>w</b> and <b>b</b> are the neuron’s parameters, exactly as in logistic regression.</li>
+<li><b>g</b> is the sigmoid function, \(g(z) = \frac{1}{1+e^{-z}}\). With several inputs, \(wx\) becomes the dot product \(\vec{w}\cdot\vec{x}\).</li>
+</ul>
+<p>This little logistic regression unit is our model of a single neuron: a tiny computer whose only job is to take in one number (or a few) and put out one number. It is far simpler than any biological neuron, yet networks of these units work extremely well.</p>
+<div class="ex"><b>Example.</b> Take a neuron with w = −0.25 and b = 4, and price x in dollars. For a <b>$10</b> shirt, z = −0.25 × 10 + 4 = 1.5 and a = g(1.5) = <b>0.82</b>: an 82% chance of being a top seller. At <b>$16</b>, z = 0 and a = <b>0.5</b>. At <b>$20</b>, z = −1 and a = <b>0.27</b>. At <b>$30</b>, z = −3.5 and a = <b>0.03</b>. The negative weight makes the probability fall as the price rises.</div>
+<pre><code>import numpy as np
+
+def g(z):                        # the sigmoid function
+    return 1 / (1 + np.exp(-z))
+
+w, b = -0.25, 4.0                # one neuron's parameters
+for price in [10, 16, 20, 30]:
+    a = g(w * price + b)         # the neuron's activation
+    print(f"price ${price}: a = {a:.2f}")</code></pre>
+<p>A neuron with two inputs computes \(a = g(w_1x_1 + w_2x_2 + b)\). Over the plane of the two inputs, that is a <b>soft step</b>: close to 0 on one side of a straight line, close to 1 on the other, with a smooth ramp between. Every neuron in this week’s networks makes a step like this; a network combines many of them.</p>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D surface of one sigmoid neuron's activation a over two inputs x1 and x2, with sliders for its weights and bias", "x": {"var": "x1", "label": "x₁", "range": [-4, 4]}, "y": {"var": "x2", "label": "x₂", "range": [-4, 4]}, "z": {"label": "a", "range": [0, 1]}, "N": 40, "params": [{"name": "w1", "label": "w₁", "min": -3, "max": 3, "step": 0.1, "value": -1.5, "digits": 1}, {"name": "w2", "label": "w₂", "min": -3, "max": 3, "step": 0.1, "value": -1, "digits": 1}, {"name": "b", "label": "b", "min": -6, "max": 6, "step": 0.1, "value": 1, "digits": 1}], "surfaces": [{"f": "sigmoid(w1*x1 + w2*x2 + b)", "levels": [0.5]}], "floor": true, "points": [{"x": 1, "y": 1, "color": "err", "label": "x = (1, 1)"}], "readout": [{"label": "z = w₁·1 + w₂·1 + b", "f": "w1 + w2 + b"}, {"label": "a = g(z) at (1, 1)", "f": "sigmoid(w1 + w2 + b)", "digits": 3}]}</script>
+<small>One neuron, \(a = g(w_1x_1 + w_2x_2 + b)\). The dark line across the surface marks a = 0.5: the points where \(w_1x_1 + w_2x_2 + b = 0\), a straight line in the input plane. With both weights negative, as at the start, the neuron acts like an “affordability” unit: a is high only where both inputs (think price and shipping cost) are low. Make the weights bigger and the step gets steeper; change b and it slides; flip a weight’s sign and it turns round. At the start, the red point x = (1, 1) has z = −1.5 and a = 0.18.</small></div>
+<h3>Wiring neurons together</h3>
+<p>Now use four features to predict whether a T-shirt becomes a top seller: its <b>price</b>, the <b>shipping cost</b>, the amount of <b>marketing</b>, and the <b>material</b> quality (thick, high-quality cotton or something cheaper). Whether a shirt sells well probably depends on three things:</p>
+<ul>
+<li><b>Affordability</b>, mainly a function of price and shipping cost, since the buyer pays both.</li>
+<li><b>Awareness</b>: do potential buyers know about it? Mainly a function of marketing.</li>
+<li><b>Perceived quality</b>, mainly a function of material and also of price: people often assume an expensive shirt must be of high quality.</li>
+</ul>
+<p>Make one neuron, one little logistic regression unit, estimate each of these three, then feed their three outputs into one more neuron that outputs the probability of a top seller.</p>
+<div class="pane f3" data-fig="net">
+<script type="application/json">{"alt": "Demand prediction network: four inputs (price, shipping, marketing, material) feed three hidden units (affordability, awareness, perceived quality), which feed one output unit, the probability of being a top seller", "height": 360, "layers": [{"label": "x", "units": 4, "names": ["price", "shipping", "marketing", "material"], "caption": "input layer"}, {"label": "a[1]", "units": 3, "names": ["affordability", "awareness", "perceived quality"], "caption": "hidden layer"}, {"label": "a[2]", "units": 1, "caption": "top seller?"}]}</script>
+<small>The demand prediction network. Every input is wired to every hidden unit; the network’s parameters decide how much each input matters to each unit. The names on the hidden units are what we hope they compute: a trained network chooses its own features.</small></div>
+<h3>Layers, activations and the hidden layer</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Term</th><th>Meaning in the T-shirt network</th></tr></thead><tbody>
+<tr><td><b>Layer</b></td><td>A group of neurons that take the same or similar inputs and together output a few numbers. The three middle neurons form one layer; the single neuron on the right is a layer too. A layer can have one neuron or many.</td></tr>
+<tr><td><b>Input layer</b></td><td>The list of four input numbers, the feature vector \(\vec{x}\)</td></tr>
+<tr><td><b>Hidden layer</b></td><td>The middle layer: takes in 4 numbers and outputs 3, the <b>activation values</b> affordability, awareness and perceived quality, written as a vector \(\vec{a}\)</td></tr>
+<tr><td><b>Output layer</b></td><td>The final neuron: takes in those 3 numbers and outputs 1, the network’s prediction (the probability of a top seller)</td></tr>
+<tr><td><b>Activations</b></td><td>The outputs of the neurons: the hidden layer’s three numbers, and the output neuron’s probability</td></tr>
+</tbody></table></div>
+<div class="flow"><span>\(\vec{x}\): 4 numbers</span><i>→</i><span class="f">hidden layer</span><i>→</i><span>\(\vec{a}\): 3 numbers</span><i>→</i><span class="f">output layer</span><i>→</i><span>a: 1 number</span></div>
+<p>Two simplifications make this practical:</p>
+<ul>
+<li><b>Every neuron sees every input.</b> Deciding by hand which inputs each neuron should use would be a lot of work in a large network. Instead every neuron in a layer gets all the values from the previous layer, and its parameters learn which ones matter. The affordability neuron can learn to ignore marketing and material simply by giving them weights near zero. Layers like this are called <b>dense</b> (or fully connected) layers.</li>
+<li><b>Vectors.</b> The four inputs form the vector \(\vec{x}\), and each layer takes in a vector of numbers and outputs another vector of numbers.</li>
+</ul>
+<p>Why “hidden”? A training set tells you the inputs x and the correct outputs y, but it never tells you the correct values of affordability, awareness or perceived quality. Those values are hidden from you in the data, so the layer that computes them is called a hidden layer.</p>
+<h3>Logistic regression that learns its own features</h3>
+<p>Cover up the left half of the diagram. What remains is a single logistic regression unit predicting a top seller from three features: affordability, awareness and perceived quality. So a neural network is logistic regression, but working on a new, hopefully better set of features than the original price, shipping cost and so on.</p>
+<p>In Course 1 you would design better features by hand, for example multiplying a lot’s frontage x₁ by its depth x₂ to get its area, x₁ × x₂, for predicting house prices. That is manual <b>feature engineering</b>. A neural network learns its own features from the data instead. You never tell it to compute “affordability”: it works out by itself what the hidden layer should compute to make accurate predictions. This is what makes neural networks one of the most powerful learning algorithms today.</p>
+<h3>More than one hidden layer</h3>
+<p>A network can have several hidden layers. For example, the input vector feeds a first hidden layer of 3 neurons, whose 3 activations feed a second hidden layer of 2 neurons, whose 2 activations feed the output layer. Or there might be three hidden layers before the output. How many hidden layers to use, and how many neurons (<b>hidden units</b>) in each, is the network’s <b>architecture</b>. The choice affects performance, and the course gives tips for making it later on. In the literature, a network of dense layers like these is also called a <b>multilayer perceptron</b> (MLP).</p>
+<div class="ex"><b>Example: counting parameters.</b> In the T-shirt network each hidden neuron is a logistic regression unit with 4 inputs, so it has 4 weights and 1 bias, 5 parameters. The 3 hidden neurons have 3 × 5 = <b>15</b>. The output neuron has 3 inputs, so 3 weights and 1 bias, <b>4</b> parameters. The whole network has 15 + 4 = <b>19</b> numbers to learn.</div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Why is the middle layer called a hidden layer?</summary><p>The training set contains the inputs x and the outputs y, but not the correct values of the middle layer’s activations (such as affordability). Those values are never observed: they are hidden.</p></details>
+<details><summary>In what sense is a neural network “logistic regression that learns its own features”?</summary><p>The output unit is a logistic regression unit. Its inputs are not the original features but the hidden layer’s activations, which the network learns from data instead of you engineering them by hand.</p></details>
+<details><summary>Must you tell the network that the first hidden neuron should compute affordability?</summary><p>No. Every hidden neuron sees every input, and training sets the parameters. The network decides for itself what each hidden unit computes.</p></details>
+<p class="warn">The output a is a probability, such as 0.82, not the yes/no answer. To get a yes or no, threshold it at 0.5, as in logistic regression.</p>
+</aside>
+</div></section>
+
+<section class="band" id="images"><div class="wrap sec">
+<div class="main">
+<h2>Recognising images: each layer learns bigger features</h2>
+<p>The same kind of network works for computer vision. Take <b>face recognition</b>: input a picture, output the identity of the person in it.</p>
+<p>A picture of 1000 × 1000 pixels is stored as a 1000 × 1000 grid, or <b>matrix</b>, of pixel intensity (brightness) values. In a greyscale image they run from 0 to 255: in the course’s example the top-left pixel is 197, the one next to it 185, and so on down to 214 in the bottom-right corner. <b>Unroll</b> the grid into one long list and you have the input vector \(\vec{x}\), with 1000 × 1000 = <b>1,000,000</b> features.</p>
+<div class="ex"><b>Example: unrolling.</b> A tiny 3 × 3 image with rows [197, 185, 203], [190, 120, 98] and [64, 150, 214] unrolls, row after row, into the vector x = [197, 185, 203, 190, 120, 98, 64, 150, 214], which has 9 features. A 1000 × 1000 image gives 1,000,000.</div>
+<pre><code>import numpy as np
+
+image = np.array([[197, 185, 203],
+                  [190, 120,  98],
+                  [ 64, 150, 214]])   # a tiny greyscale image, brightness 0 to 255
+x = image.reshape(-1)                 # unroll it, row after row, into one vector
+print(x)
+print("features:", x.size)
+print("features in a 1000 x 1000 image:", 1000 * 1000)</code></pre>
+<p>The network feeds \(\vec{x}\) through a first hidden layer, a second and a third, and finally an output layer that estimates, say, the probability that this is a particular person. If you train such a network on many pictures of faces and then look at what each hidden neuron responds to, you find a hierarchy:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Layer</th><th>What its neurons look for</th><th>How much of the image each neuron sees</th></tr></thead><tbody>
+<tr><td>Hidden layer 1</td><td>Very short lines or <b>edges</b>, each neuron at its own orientation: vertical, diagonal and so on</td><td>A small window</td></tr>
+<tr><td>Hidden layer 2</td><td>Groups of edges forming <b>parts of faces</b>: an eye in a certain position, the corner of a nose, the bottom of an ear</td><td>A bigger window</td></tr>
+<tr><td>Hidden layer 3</td><td>Parts combined into larger, coarser <b>face shapes</b></td><td>An even bigger window</td></tr>
+<tr><td>Output layer</td><td>Uses how well the face matches each face shape, a rich set of features, to decide <b>who</b> it is</td><td>The whole image</td></tr>
+</tbody></table></div>
+<p>No one told the network to look for edges in layer 1, eyes and noses in layer 2 and whole faces in layer 3. It worked these feature detectors out by itself, from data.</p>
+<div class="pane f3" data-fig="net">
+<script type="application/json">{"alt": "Schematic of a face recognition network: pixel inputs, three hidden layers that detect edges, face parts and faces, and an output unit for the person's identity", "height": 340, "layers": [{"label": "x", "units": 6, "caption": "pixels"}, {"label": "a[1]", "units": 5, "caption": "edges"}, {"label": "a[2]", "units": 4, "caption": "face parts"}, {"label": "a[3]", "units": 3, "caption": "faces"}, {"label": "a[4]", "units": 1, "caption": "identity"}]}</script>
+<small>A face recognition network, drawn small: the real input has 1,000,000 pixel values and the hidden layers have many more units. Read it from left to right: each layer builds bigger features out of the previous layer’s smaller ones.</small></div>
+<h3>Same algorithm, different data, different features</h3>
+<p>Train exactly the same learning algorithm on pictures of cars seen from the side, and it learns edges in the first hidden layer (much as before), <b>car parts</b> in the second and more complete <b>car shapes</b> in the third. Just by being fed different data, the network learns very different features: whatever helps with the task it is trained on, whether that is recognising a person or detecting a car. The activations of later layers are <b>higher-level features</b>.</p>
+<p>Later this week the same ideas are applied to recognising handwritten digits, which you can do yourself in the practice lab.</p>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>How many input features does a 1000 × 1000 greyscale image give?</summary><p>1,000,000: one brightness value per pixel, unrolled into one vector.</p></details>
+<details><summary>What would the first hidden layer of a network trained on car pictures look for?</summary><p>Short edges at different orientations, much like the face network’s first layer. The differences appear in later layers: car parts, then car shapes.</p></details>
+<details><summary>Who decides that the second hidden layer should detect eyes and noses?</summary><p>Nobody. The network learns these feature detectors from the training data.</p></details>
+</aside>
+</div></section>
+
+<section class="band" id="layers"><div class="wrap sec">
+<div class="main">
+<h2>A layer turns one vector of numbers into another</h2>
+<p>The layer of neurons is the building block of every neural network. Zoom in on the hidden layer of the T-shirt network. It takes in four numbers, the vector \(\vec{x}\), and each of its three neurons is a little logistic regression unit with its own parameters: neuron 1 has \(\vec{w}_1, b_1\), neuron 2 has \(\vec{w}_2, b_2\) and neuron 3 has \(\vec{w}_3, b_3\). Each one computes its activation from all four inputs:</p>
+<div class="box eq">\[ a_j = g\big(\vec{w}_j\cdot\vec{x} + b_j\big),\quad j = 1, 2, 3, \qquad g(z) = \frac{1}{1+e^{-z}} \]</div>
+<p>The part inside the brackets, \(z = \vec{w}_j\cdot\vec{x} + b_j\), is the familiar z of logistic regression. The three activations together form the vector \(\vec{a}\), which is passed on to the output layer.</p>
+<h3>Layer numbers in square brackets</h3>
+<p>Networks today can have dozens or even hundreds of layers, so layers are numbered. The input is <b>layer 0</b>, the hidden layer is <b>layer 1</b> and the output layer is <b>layer 2</b>. A superscript in square brackets says which layer a quantity belongs to:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>\(\vec{a}^{[1]}\)</td><td>The output of layer 1: the vector of its three activations</td></tr>
+<tr><td>\(a^{[1]}_2\)</td><td>The activation of unit 2 in layer 1 (one number)</td></tr>
+<tr><td>\(\vec{w}^{[1]}_2,\; b^{[1]}_2\)</td><td>The parameters of unit 2 in layer 1</td></tr>
+<tr><td>\(a^{[2]}\)</td><td>The output of layer 2, the output layer</td></tr>
+</tbody></table></div>
+<p>Whenever you see <b>[1]</b>, the quantity belongs to layer 1; <b>[2]</b> means layer 2, and so on. The notation looks cluttered at first, but it is just a label.</p>
+<h3>Worked example: the T-shirt network, layer by layer</h3>
+<p>The parameters below are made up for illustration (a trained network would have found its own). The four inputs are measured on a 0-to-1 scale: x = [0.5, 0.3, 0.6, 0.7] for price, shipping cost, marketing and material.</p>
+<div class="tbl"><table><thead><tr><th>Unit of layer 1</th><th>\(\vec{w}^{[1]}_j\)</th><th class="n">\(b^{[1]}_j\)</th><th class="n">\(\vec{w}\cdot\vec{x}\)</th><th class="n">z</th><th class="n">\(a^{[1]}_j = g(z)\)</th></tr></thead><tbody>
+<tr><td>1 (affordability)</td><td>[−3, −2, 0, 0]</td><td class="n">1.25</td><td class="n">−2.1</td><td class="n">−0.85</td><td class="n"><b>0.30</b></td></tr>
+<tr><td>2 (awareness)</td><td>[0, 0, 3, 0]</td><td class="n">−0.95</td><td class="n">1.8</td><td class="n">0.85</td><td class="n"><b>0.70</b></td></tr>
+<tr><td>3 (perceived quality)</td><td>[1, 0, 0, 2]</td><td class="n">−3.3</td><td class="n">1.9</td><td class="n">−1.4</td><td class="n"><b>0.20</b></td></tr>
+</tbody></table></div>
+<div class="ex"><b>Unit 1 in full.</b> \(\vec{w}^{[1]}_1\cdot\vec{x}\) = (−3)(0.5) + (−2)(0.3) + 0(0.6) + 0(0.7) = −1.5 − 0.6 = −2.1. Adding \(b^{[1]}_1\) = 1.25 gives z = −0.85, and g(−0.85) = 1/(1 + e<sup>0.85</sup>) = <b>0.30</b>: a 30% chance the shirt is seen as highly affordable. The zero weights mean this unit ignores marketing and material.<br><b>Layer 2.</b> Its input is the output of layer 1, \(\vec{a}^{[1]}\) = [0.3, 0.7, 0.2]. Its single unit has \(\vec{w}^{[2]}_1\) = [2, 3, 2] and \(b^{[2]}_1\) = −1.44, so z = 2(0.3) + 3(0.7) + 2(0.2) − 1.44 = 3.1 − 1.44 = 1.66 and \(a^{[2]}_1\) = g(1.66) = <b>0.84</b>.<br><b>Prediction.</b> 0.84 ≥ 0.5, so \(\hat{y}\) = 1: a top seller.</div>
+<div class="pane f3" data-fig="net">
+<script type="application/json">{"alt": "The demand prediction network with made-up weights: four input sliders, three hidden units and one output unit; Next layer steps through the computation", "height": 360, "layers": [{"label": "x = a[0]", "units": 4, "names": ["price", "shipping", "marketing", "material"], "values": [0.5, 0.3, 0.6, 0.7]}, {"label": "a[1]", "units": 3, "act": "sigmoid", "names": ["affordability", "awareness", "perceived quality"]}, {"label": "a[2]", "units": 1, "act": "sigmoid", "caption": "top seller?"}], "weights": [{"W": [[-3, -2, 0, 0], [0, 0, 3, 0], [1, 0, 0, 2]], "b": [1.25, -0.95, -3.3]}, {"W": [[2, 3, 2]], "b": [-1.44]}], "inputs": [{"min": 0, "max": 1}, {"min": 0, "max": 1}, {"min": 0, "max": 1}, {"min": 0, "max": 1}]}</script>
+<small>The worked example as a network. Blue edges are positive weights, red ones negative, and faint ones zero. Press <b>Next layer</b> to compute one layer at a time: layer 1 gives 0.30, 0.70 and 0.20, then layer 2 gives 0.84, so the prediction is 1. Then move the sliders: raise the price and affordability falls while perceived quality rises; cut the marketing and see what happens to awareness and to the prediction.</small></div>
+<p>The output layer has a single unit, so its output \(a^{[2]}\) is a single number (a scalar), not a list. If you need a yes/no answer, one last, optional step thresholds it, just as in logistic regression:</p>
+<div class="box eq">\[ \hat{y} = \begin{cases} 1 &amp; \text{if } a^{[2]} \ge 0.5 \\ 0 &amp; \text{if } a^{[2]} &lt; 0.5 \end{cases} \]</div>
+<p>That is all a neural network does: every layer takes in a vector of numbers, applies a set of logistic regression units to it, and passes the resulting vector on to the next layer, until the output layer makes the prediction.</p>
+<h3>More complex networks and the general formula</h3>
+<p>The next example has <b>four layers</b>: hidden layers 1, 2 and 3 and output layer 4. By convention the input layer, layer 0, is not counted when you say how many layers a network has.</p>
+<div class="pane f3" data-fig="net">
+<script type="application/json">{"alt": "A four-layer network: input layer 0, hidden layers 1, 2 and 3 with 4, 5 and 3 units, and output layer 4 with one unit", "height": 330, "layers": [{"label": "x = a[0]", "units": 3, "caption": "layer 0"}, {"label": "a[1]", "units": 4, "caption": "layer 1"}, {"label": "a[2]", "units": 5, "caption": "layer 2"}, {"label": "a[3]", "units": 3, "caption": "layer 3"}, {"label": "a[4]", "units": 1, "caption": "layer 4"}]}</script>
+<small>A network with four layers (the input layer doesn’t count). Layer 3 takes in the five numbers of \(\vec{a}^{[2]}\) and outputs the three numbers of \(\vec{a}^{[3]}\).</small></div>
+<p>Zoom in on layer 3. It takes in \(\vec{a}^{[2]}\), computed by layer 2, and outputs \(\vec{a}^{[3]}\). With three units it has parameters \(\vec{w}^{[3]}_1, b^{[3]}_1\) to \(\vec{w}^{[3]}_3, b^{[3]}_3\) and computes</p>
+<div class="box eq">\[ \begin{aligned} a^{[3]}_1 &amp;= g\big(\vec{w}^{[3]}_1\cdot\vec{a}^{[2]} + b^{[3]}_1\big) \\ a^{[3]}_2 &amp;= g\big(\vec{w}^{[3]}_2\cdot\vec{a}^{[2]} + b^{[3]}_2\big) \\ a^{[3]}_3 &amp;= g\big(\vec{w}^{[3]}_3\cdot\vec{a}^{[2]} + b^{[3]}_3\big) \end{aligned} \]</div>
+<p>Notice the 3 on the parameters (they belong to layer 3) and the 2 on the input (it is the output of layer 2). For any layer l and any unit j:</p>
+<div class="box eq">\[ a^{[l]}_j = g\big(\vec{w}^{[l]}_j\cdot\vec{a}^{[l-1]} + b^{[l]}_j\big) \qquad\text{with}\qquad \vec{a}^{[0]} = \vec{x} \]</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>\(a^{[l]}_j\)</td><td>Activation value of layer l, unit j. A <b>unit</b> is one neuron; the two words are used interchangeably.</td></tr>
+<tr><td>\(\vec{w}^{[l]}_j,\; b^{[l]}_j\)</td><td>The parameters w and b of layer l, unit j. \(\vec{w}^{[l]}_j\) has one weight per unit of the previous layer.</td></tr>
+<tr><td>\(\vec{a}^{[l-1]}\)</td><td>The output vector of the previous layer, l − 1: the input of layer l</td></tr>
+<tr><td>\(g\)</td><td>The <b>activation function</b>, the function that outputs the activation values. So far it is always the sigmoid; next week other functions can take its place.</td></tr>
+<tr><td>\(\vec{a}^{[0]} = \vec{x}\)</td><td>The input vector gets a second name, so that the same formula also works for layer 1</td></tr>
+</tbody></table></div>
+<div class="ex"><b>Example.</b> The activation of the third neuron in layer 2 is \(a^{[2]}_3 = g\big(\vec{w}^{[2]}_3\cdot\vec{a}^{[1]} + b^{[2]}_3\big)\). In the four-layer network above, layer 1 has 4 units, so \(\vec{a}^{[1]}\) and \(\vec{w}^{[2]}_3\) each have <b>4</b> numbers. Likewise \(\vec{w}^{[3]}_2\) has <b>5</b> numbers, because layer 2 has 5 units.</div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>Fill in the blanks: \(a^{?}_{?} = g(\vec{w}^{?}_{?}\cdot\vec{a}^{?} + b^{?}_{?})\) for the second unit of layer 3.</summary><p>\(a^{[3]}_2 = g(\vec{w}^{[3]}_2\cdot\vec{a}^{[2]} + b^{[3]}_2)\). The output and the parameters belong to layer 3, unit 2; the input is the whole output vector of layer 2.</p></details>
+<details><summary>Why is \(g(\vec{w}^{[3]}_2\cdot\vec{a}^{[3]} + b^{[3]}_2)\) wrong? And \(g(\vec{w}^{[3]}_2\cdot a^{[2]}_2 + b^{[3]}_2)\)?</summary><p>The first uses layer 3’s own output as its input; the input must come from the previous layer, \(\vec{a}^{[2]}\). The second uses \(a^{[2]}_2\), a single number, where the formula needs the whole vector \(\vec{a}^{[2]}\).</p></details>
+<details><summary>A network has an input layer, three hidden layers and an output layer. How many layers does it have?</summary><p>Four: the hidden layers and the output layer count, the input layer doesn’t.</p></details>
+<p class="warn">\([l]\) in a superscript is a layer number, not a power, and not the \((i)\) that numbers training examples.</p>
+</aside>
+</div></section>
+
+<section class="band" id="forward"><div class="wrap sec">
+<div class="main">
+<h2>Forward propagation computes the layers from left to right</h2>
+<p>Putting the layers together gives the algorithm a network uses to make predictions, <b>forward propagation</b>. The motivating example is <b>handwritten digit recognition</b>, simplified to telling the digits <b>0</b> and <b>1</b> apart: a binary classification problem. You can try it yourself in this week’s practice lab.</p>
+<p>The input is an 8 × 8 image, a grid of 64 pixel intensity values, where 255 is a bright white pixel, 0 is black and the numbers in between are shades of grey. The network has two hidden layers, with <b>25</b> units and <b>15</b> units, and an output layer with <b>1</b> unit that outputs the probability that the image is a 1.</p>
+<div class="flow"><span>\(\vec{x}\): 64 pixels</span><i>→</i><span class="f">layer 1</span><i>→</i><span>\(\vec{a}^{[1]}\): 25 numbers</span><i>→</i><span class="f">layer 2</span><i>→</i><span>\(\vec{a}^{[2]}\): 15 numbers</span><i>→</i><span class="f">layer 3</span><i>→</i><span>\(\vec{a}^{[3]}\): 1 number</span></div>
+<p>Forward propagation makes three steps, each one using the result of the step before:</p>
+<div class="box eq">\[ \begin{aligned} \vec{a}^{[1]} &amp;= \big[\, g(\vec{w}^{[1]}_1\cdot\vec{x} + b^{[1]}_1),\; \dots,\; g(\vec{w}^{[1]}_{25}\cdot\vec{x} + b^{[1]}_{25}) \,\big] \\[4pt] \vec{a}^{[2]} &amp;= \big[\, g(\vec{w}^{[2]}_1\cdot\vec{a}^{[1]} + b^{[2]}_1),\; \dots,\; g(\vec{w}^{[2]}_{15}\cdot\vec{a}^{[1]} + b^{[2]}_{15}) \,\big] \\[4pt] \vec{a}^{[3]} &amp;= \big[\, g(\vec{w}^{[3]}_1\cdot\vec{a}^{[2]} + b^{[3]}_1) \,\big] \end{aligned} \]</div>
+<ol>
+<li><b>Layer 1</b> goes from \(\vec{x}\) (which you could also write \(\vec{a}^{[0]}\)) to \(\vec{a}^{[1]}\). It has 25 units, so its parameters run from \(\vec{w}^{[1]}_1, b^{[1]}_1\) to \(\vec{w}^{[1]}_{25}, b^{[1]}_{25}\), and \(\vec{a}^{[1]}\) has 25 numbers.</li>
+<li><b>Layer 2</b> goes from \(\vec{a}^{[1]}\) to \(\vec{a}^{[2]}\): 15 units, parameters \(\vec{w}^{[2]}_1, b^{[2]}_1\) to \(\vec{w}^{[2]}_{15}, b^{[2]}_{15}\), and 15 numbers out.</li>
+<li><b>Layer 3</b>, the output layer, goes from \(\vec{a}^{[2]}\) to \(\vec{a}^{[3]}\). It has one unit, so \(\vec{a}^{[3]}\) is a single number.</li>
+<li><b>Optionally</b>, threshold it: if \(a^{[3]}_1 \ge 0.5\) predict \(\hat{y} = 1\) (the image is a 1), otherwise \(\hat{y} = 0\) (it isn’t).</li>
+</ol>
+<p>The output \(\vec{a}^{[3]}\) is also written \(f(\vec{x})\): just as f(x) was the output of linear or logistic regression, f(x) is the function the whole network computes from x. The computation runs <b>forward</b>, from left to right, propagating the activations of the neurons, hence the name. Learning uses a different algorithm that runs backwards, <b>backpropagation</b>, which comes next week.</p>
+<p>Notice the shape of this architecture: more hidden units near the input (25), fewer as you get closer to the output (15, then 1). That is a common choice, and the practice lab has more examples of it. With forward propagation you can take the parameters of a network someone else has trained and posted on the internet, and run inference on your own data.</p>
+<div class="ex"><b>Example: how many parameters?</b> Each of the 25 units in layer 1 has one weight per pixel, 64, plus a bias: 25 × 64 + 25 = <b>1,625</b>. Each of the 15 units in layer 2 has one weight per unit of layer 1: 15 × 25 + 15 = <b>390</b>. The output unit has 15 weights and a bias: <b>16</b>. Forward propagation uses all 1,625 + 390 + 16 = <b>2,031</b> parameters to turn 64 pixels into one probability.</div>
+<h3>Watch it run</h3>
+<p>A 64 → 25 → 15 → 1 network is too big to draw, so the figure runs a smaller one with the same structure, 6 → 4 → 3 → 1, with made-up weights and six inputs on a 0-to-1 brightness scale: x = [0, 0.9, 1, 0.8, 0.1, 0].</p>
+<div class="pane f3" data-fig="net">
+<script type="application/json">{"alt": "A small network with the shape of the digit classifier, 6 inputs, hidden layers of 4 and 3 units and one output, with made-up weights; Next layer steps through forward propagation", "height": 400, "layers": [{"label": "x", "units": 6, "caption": "6 of 64", "values": [0, 0.9, 1, 0.8, 0.1, 0]}, {"label": "a[1]", "units": 4, "act": "sigmoid", "caption": "4 of 25"}, {"label": "a[2]", "units": 3, "act": "sigmoid", "caption": "3 of 15"}, {"label": "a[3]", "units": 1, "act": "sigmoid", "caption": "output"}], "weights": [{"W": [[0.5, 2, 1.5, -1, -0.5, 0], [-1, 1, 2, 1, -1, -1], [1, -2, -1, 0.5, 1, 1], [0, 0.5, 1, 1.5, 0.5, -0.5]], "b": [-1, -1, 0.5, -1.5]}, {"W": [[2, 1.5, -2, 0.5], [-1, 1, 1.5, -0.5], [1, 2, -1, 1]], "b": [-1, 0, -1.5]}, {"W": [[2, -1.5, 2]], "b": [-1]}]}</script>
+<small>Forward propagation in a scaled-down digit network (6, 4, 3 and 1 units instead of 64, 25, 15 and 1; the weights are made up). Press <b>Next layer</b> repeatedly: layer 1 needs only x, layer 2 needs \(\vec{a}^{[1]}\), and layer 3 needs \(\vec{a}^{[2]}\), so the layers can only be computed in this order. The line under the buttons shows each unit’s z and activation. The output, 0.85, is above 0.5, so the prediction is 1.</small></div>
+<div class="tbl"><table><thead><tr><th>Step</th><th>Input</th><th>Output</th></tr></thead><tbody>
+<tr><td>Layer 1 (4 units)</td><td>x = [0, 0.9, 1, 0.8, 0.1, 0]</td><td>\(\vec{a}^{[1]}\) = [0.81, 0.93, 0.14, 0.77]</td></tr>
+<tr><td>Layer 2 (3 units)</td><td>\(\vec{a}^{[1]}\)</td><td>\(\vec{a}^{[2]}\) = [0.89, 0.49, 0.86]</td></tr>
+<tr><td>Layer 3 (1 unit)</td><td>\(\vec{a}^{[2]}\)</td><td>\(a^{[3]}\) = 0.85, so \(\hat{y}\) = 1</td></tr>
+</tbody></table></div>
+<div class="ex"><b>One unit in full.</b> Unit 1 of layer 1 has \(\vec{w}^{[1]}_1\) = [0.5, 2, 1.5, −1, −0.5, 0] and \(b^{[1]}_1\) = −1. Then \(\vec{w}^{[1]}_1\cdot\vec{x}\) = 0 + 1.8 + 1.5 − 0.8 − 0.05 + 0 = 2.45, z = 2.45 − 1 = 1.45, and \(a^{[1]}_1\) = g(1.45) = <b>0.81</b>. Every other unit works the same way with its own parameters and the previous layer’s output.</div>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>In the digit network, what does \(a^{[3]}\) represent?</summary><p>The estimated probability that the input image is the digit 1, a number between 0 and 1. Thresholding it at 0.5 turns it into a prediction \(\hat{y}\) of 1 or 0.</p></details>
+<details><summary>Can you compute \(\vec{a}^{[2]}\) before \(\vec{a}^{[1]}\)?</summary><p>No. Layer 2’s input is \(\vec{a}^{[1]}\), so layer 1 must be computed first. That is why the algorithm runs forward, from left to right.</p></details>
+<details><summary>How many numbers do \(\vec{a}^{[1]}\), \(\vec{a}^{[2]}\) and \(\vec{a}^{[3]}\) hold in the 64 → 25 → 15 → 1 network?</summary><p>25, 15 and 1: one activation per unit of the layer.</p></details>
+<p class="warn">Forward propagation only uses the parameters; it doesn’t change them. Finding them is training, with backpropagation, next week.</p>
+</aside>
+</div></section>
+
+<section class="band" id="tf"><div class="wrap sec">
+<div class="main">
+<h2>TensorFlow runs the same inference in a few lines</h2>
+<p><b>TensorFlow</b> is one of the leading frameworks for implementing deep learning algorithms; the other popular one is <b>PyTorch</b>. This specialization uses TensorFlow. Its layers do the computations of the previous sections for you.</p>
+<h3>The coffee roasting example</h3>
+<p>One remarkable thing about neural networks is that the same algorithm applies to very different problems. Here is a new one: can a learning algorithm help roast coffee beans well? When roasting, you control two things: the <b>temperature</b> to which you heat the raw beans, and the <b>duration</b> of the roast. The (slightly simplified) data set records different temperatures and durations, each labelled good coffee (y = 1, drawn as a cross) or bad coffee (y = 0, a circle).</p>
+<ul>
+<li>Too low a temperature, or too short a time, and the beans are undercooked.</li>
+<li>Too long, or too high a temperature, and they are overcooked: slightly burnt.</li>
+<li>Only the points inside a small <b>triangle</b> in the temperature–duration plane make good coffee.</li>
+</ul>
+<p>The task: given a feature vector \(\vec{x}\) with a temperature and a duration, say 200 °C for 17 minutes, use a neural network with a hidden layer of 3 units and an output layer of 1 unit to predict whether the coffee will be good.</p>
+<pre data-run="colab"><code>import numpy as np
+from tensorflow.keras.layers import Dense
+
+x = np.array([[200.0, 17.0]])                    # 1 example, 2 features: 200 °C for 17 minutes
+
+layer_1 = Dense(units=3, activation='sigmoid')   # hidden layer: 3 sigmoid units
+a1 = layer_1(x)                                  # a[1]: 3 numbers
+
+layer_2 = Dense(units=1, activation='sigmoid')   # output layer: 1 sigmoid unit
+a2 = layer_2(a1)                                 # a[2]: probability of good coffee
+
+if a2 &gt;= 0.5:                                    # optional threshold
+    yhat = 1
+else:
+    yhat = 0
+
+print("a1 =", a1.numpy())   # shape (1, 3)
+print("a2 =", a2.numpy())   # shape (1, 1)
+print("yhat =", yhat)</code></pre>
+<div class="tbl"><table class="stack"><thead><tr><th>Line</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>x = np.array([[200.0, 17.0]])</code></td><td>The input. The double brackets make a 2D array with <b>1 row and 2 columns</b>: one example with two features. TensorFlow layers expect their input as a 2D array, one row per example.</td></tr>
+<tr><td><code>Dense(units=3, activation='sigmoid')</code></td><td>Creates layer 1: 3 units, each applying the sigmoid function. <b>Dense</b> is TensorFlow’s name for the kind of layer studied so far, where every unit receives every output of the previous layer. (Other layer types come later.)</td></tr>
+<tr><td><code>a1 = layer_1(x)</code></td><td>A layer is a function. Applying it to x computes \(\vec{a}^{[1]}\), three numbers (in a 1 × 3 array), one per unit, such as [0.2, 0.7, 0.3].</td></tr>
+<tr><td><code>Dense(units=1, ...)</code>, <code>a2 = layer_2(a1)</code></td><td>Layer 2 has one unit. Applied to \(\vec{a}^{[1]}\), it computes \(a^{[2]}\), one number such as 0.8.</td></tr>
+<tr><td><code>if a2 &gt;= 0.5</code></td><td>The optional threshold: \(\hat{y}\) = 1 (good coffee) or 0 (bad coffee).</td></tr>
+<tr><td><code>a1.numpy()</code></td><td>Layers return TensorFlow <b>tensors</b>; <code>.numpy()</code> turns one into a NumPy array for printing.</td></tr>
+</tbody></table></div>
+<p class="warn">This code leaves out how to load a trained network’s parameters, so a freshly created <code>Dense</code> layer starts with random weights (and zero biases) and the numbers it prints mean nothing. The lab loads the trained parameters; one way is <code>layer_1.set_weights([W, b])</code> after the layer’s first call, where <code>W</code> has one row per input and <b>one column per unit</b>.</p>
+<p>Here is the same forward pass in NumPy, with made-up parameters chosen by hand so that each hidden unit checks one side of the good-coffee triangle. This network measures temperature in hundreds of degrees and time in tens of minutes, so 200 °C for 17 minutes becomes x = [2.0, 1.7]: networks work best with inputs of similar, modest size.</p>
+<pre><code>import numpy as np
+
+def g(z):                                  # the sigmoid activation function
+    return 1 / (1 + np.exp(-z))
+
+# Made-up parameters: row j of W1 is unit j's weight vector w_j
+W1 = np.array([[ 25.0,   0.0],             # unit 1: hot enough?
+               [  0.0,  40.0],             # unit 2: long enough?
+               [-15.0, -40.0]])            # unit 3: not burnt?
+b1 = np.array([-45.0, -48.0, 87.0])
+W2 = np.array([[10.0, 10.0, 10.0]])        # output unit: all three at once?
+b2 = np.array([-25.0])
+
+for temp, minutes in [(200, 17), (200, 13)]:
+    x = np.array([temp / 100, minutes / 10])                         # a[0]
+    a1 = np.array([g(np.dot(W1[j], x) + b1[j]) for j in range(3)])   # layer 1
+    a2 = np.array([g(np.dot(W2[j], a1) + b2[j]) for j in range(1)])  # layer 2
+    yhat = 1 if a2[0] &gt;= 0.5 else 0
+    print(f"{temp} °C, {minutes} min: a1 = {a1.round(3)}, a2 = {a2[0]:.3f}, yhat = {yhat}")</code></pre>
+<p>To make the TensorFlow layers compute exactly these numbers, call <code>layer_1.set_weights([W1.T, b1])</code> and <code>layer_2.set_weights([W2.T, b2])</code> after their first call (the <code>.T</code> turns each unit’s row into the column Keras expects) and feed <code>x = np.array([[2.0, 1.7]])</code>.</p>
+<div class="ex"><b>Worked example.</b> For 200 °C and 13 minutes, x = [2.0, 1.3]. Layer 1: z₁ = 25 × 2.0 − 45 = 5, z₂ = 40 × 1.3 − 48 = 4, z₃ = −15 × 2.0 − 40 × 1.3 + 87 = 5, so \(\vec{a}^{[1]}\) = [0.993, 0.982, 0.993]: hot enough, long enough, not burnt. Layer 2: z = 10 × (0.993 + 0.982 + 0.993) − 25 = 4.69, and \(a^{[2]}\) = <b>0.991</b>: good coffee.<br>For 200 °C and <b>17</b> minutes, x = [2.0, 1.7]: z = [5, 20, −11], so \(\vec{a}^{[1]}\) = [0.993, 1.000, 0.000]. The roast is long enough, but much too long: unit 3 says burnt. Layer 2 gets z = −5.07 and \(a^{[2]}\) = <b>0.006</b>: bad coffee.</div>
+<div class="pane f3" data-fig="net">
+<script type="application/json">{"alt": "The coffee roasting network with made-up weights: two input sliders, three hidden units (hot enough, long enough, not burnt) and one output; Next layer steps through forward propagation", "height": 300, "layers": [{"label": "x", "units": 2, "names": ["°C/100", "min/10"], "values": [2.0, 1.3]}, {"label": "a[1]", "units": 3, "act": "sigmoid", "names": ["hot enough?", "long enough?", "not burnt?"]}, {"label": "a[2]", "units": 1, "act": "sigmoid", "caption": "good coffee?"}], "weights": [{"W": [[25, 0], [0, 40], [-15, -40]], "b": [-45, -48, 87]}, {"W": [[10, 10, 10]], "b": [-25]}], "inputs": [{"min": 1.5, "max": 2.9, "step": 0.05}, {"min": 1, "max": 1.8, "step": 0.05}]}</script>
+<small>The coffee network of the NumPy block, starting at 200 °C (2.00) for 13 minutes (1.30). Press <b>Next layer</b> to step through forward propagation: all three hidden units say yes, and the output is 0.99. Then drag the time slider to 1.70 (17 minutes): “not burnt?” drops to 0 and so does the output. Unit 1 only looks at temperature and unit 2 only at time (their other edges are faint, weight 0); unit 3 looks at both, with negative weights.</small></div>
+<p>Each hidden unit makes one soft step across the temperature–duration plane, like the single neuron in the <a href="#demand">demand prediction</a> section, and the output unit says yes only where all three are yes. Seen over every temperature and duration, the network’s output is a plateau over the good-coffee triangle:</p>
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{"alt": "3D surface of the coffee network's output over temperature and duration: a plateau near 1 over a triangle of good roasts, near 0 elsewhere", "x": {"var": "dur", "label": "duration (min)", "range": [10, 18]}, "y": {"var": "temp", "label": "temperature (°C)", "range": [150, 290]}, "z": {"label": "a[2]", "range": [0, 1]}, "N": 40, "view": {"yaw": -0.6, "pitch": 0.75}, "surfaces": [{"f": "sigmoid(10*(sigmoid(25*temp/100 - 45) + sigmoid(40*dur/10 - 48) + sigmoid(-15*temp/100 - 40*dur/10 + 87)) - 25)", "levels": [0.5], "color": "alt", "opacity": 0.5}], "floor": true, "curves": [{"x": "t", "y": "180", "t": [10, 18], "z": "floor", "color": "muted", "dash": true}, {"x": "12", "y": "t", "t": [150, 290], "z": "floor", "color": "muted", "dash": true}, {"x": "(87 - 0.15*t)/4", "y": "t", "t": [150, 290], "z": "floor", "color": "muted", "dash": true}], "points": [{"x": 13, "y": 200, "color": "acc", "label": "13 min"}, {"x": 17, "y": 200, "color": "err", "label": "17 min"}]}</script>
+<small>The output \(a^{[2]}\) of the coffee network for every temperature and duration. Drag to turn it, or press <b>View from above</b>. The dashed lines on the floor are where each hidden unit is at 0.5: 180 °C (hot enough), 12 minutes (long enough), and the diagonal (not burnt). They form the triangle. The solid ring, at height 0.5, is the network’s decision boundary: a rounded version of the triangle. Both points are at 200 °C: the blue one (13 minutes) sits on the plateau at 0.99, the red one (17 minutes) lies on the floor at 0.006.</small></div>
+<h3>The digit network in TensorFlow</h3>
+<p>The handwritten digit network from the forward propagation section is written the same way, with three dense layers of 25, 15 and 1 units. The input x holds the 64 pixel values of one 8 × 8 image, unrolled into one row. Dividing by 255 rescales them from 0–255 to 0–1.</p>
+<pre data-run="colab"><code>import numpy as np
+from tensorflow.keras.layers import Dense
+
+image = np.array([[0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0, 230, 255, 240,   0, 0, 0],
+                  [0, 0,   0, 250, 240,   0, 0, 0],
+                  [0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0, 200, 255, 255, 200, 0, 0],
+                  [0, 0,   0,   0,   0,   0, 0, 0]])   # an 8 x 8 handwritten "1"
+x = image.reshape(1, 64) / 255.0       # 1 example (row) of 64 features
+
+layer_1 = Dense(units=25, activation='sigmoid')
+a1 = layer_1(x)                        # 25 numbers
+layer_2 = Dense(units=15, activation='sigmoid')
+a2 = layer_2(a1)                       # 15 numbers
+layer_3 = Dense(units=1, activation='sigmoid')
+a3 = layer_3(a2)                       # probability that the image is a 1
+
+if a3 &gt;= 0.5:
+    yhat = 1
+else:
+    yhat = 0
+print(a1.shape, a2.shape, a3.shape)    # (1, 25) (1, 15) (1, 1)
+print("a3 =", a3.numpy(), "yhat =", yhat)</code></pre>
+<p>As before, these layers have random parameters until trained ones are loaded. The NumPy version below uses made-up random parameters too, so its prediction means nothing either, but it shows the sizes of everything forward propagation computes.</p>
+<pre><code>import numpy as np
+
+def g(z):
+    return 1 / (1 + np.exp(-z))
+
+image = np.array([[0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0, 230, 255, 240,   0, 0, 0],
+                  [0, 0,   0, 250, 240,   0, 0, 0],
+                  [0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0,   0, 245, 240,   0, 0, 0],
+                  [0, 0, 200, 255, 255, 200, 0, 0],
+                  [0, 0,   0,   0,   0,   0, 0, 0]])
+x = image.reshape(64) / 255.0           # a[0]: 64 numbers
+
+rng = np.random.default_rng(0)          # made-up parameters, not trained ones
+W1, b1 = rng.normal(0, 0.5, (25, 64)), np.zeros(25)   # 25 units with 64 weights each
+W2, b2 = rng.normal(0, 0.5, (15, 25)), np.zeros(15)   # 15 units with 25 weights each
+W3, b3 = rng.normal(0, 0.5, (1, 15)), np.zeros(1)     # 1 unit with 15 weights
+
+a1 = np.array([g(np.dot(W1[j], x) + b1[j]) for j in range(25)])
+a2 = np.array([g(np.dot(W2[j], a1) + b2[j]) for j in range(15)])
+a3 = np.array([g(np.dot(W3[j], a2) + b3[j]) for j in range(1)])
+print("sizes:", a1.shape, a2.shape, a3.shape)
+print("a3 =", a3.round(3), "yhat =", int(a3[0] &gt;= 0.5))
+print("parameters:", W1.size + b1.size + W2.size + b2.size + W3.size + b3.size)</code></pre>
+</div>
+<aside class="side">
+<h4>Check yourself</h4>
+<details><summary>What does <code>Dense(units=3, activation='sigmoid')</code> create?</summary><p>A dense layer of 3 units. Each unit receives every input from the previous layer and outputs g(w · a + b) with g the sigmoid.</p></details>
+<details><summary>Why <code>np.array([[200.0, 17.0]])</code> with double brackets?</summary><p>It makes a 2D array with one row (one example) and two columns (two features), the shape TensorFlow layers expect.</p></details>
+<details><summary>In the digit code, what is the shape of <code>a2</code>?</summary><p>(1, 15): one row, for the one example, holding the 15 activations of layer 2.</p></details>
+<p class="warn">A new <code>Dense</code> layer has random weights. Its output only means something once trained parameters are loaded.</p>
+</aside>
+</div></section>
+</main>
+<div class="pager"><a href="c1w3.html">← Course 1, Week 3</a><a href="./">Handbook contents</a></div>
+<footer>Written from the notes and transcripts of the study sessions on 11 Dec 2026, with formulas checked against the course slides. The weights in the figures and code are made up for illustration.</footer>
+
+<script src="assets/handbook.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}});
+</script>
+</body>
+</html>

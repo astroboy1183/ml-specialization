@@ -68,14 +68,28 @@ def check(syllabus, coverage, handbook=ROOT / 'handbook'):
             errors.append(f'coverage.yaml: {tid} links to {page}, which does not exist')
         elif anchor and f'id="{anchor}"' not in path.read_text():
             errors.append(f'coverage.yaml: {tid} links to #{anchor}, which {page} does not have')
+    seen = set()
     for s in coverage['sessions']:
-        for key in ('file', 'date', 'topics'):
+        for key in ('date', 'files', 'topics'):
             if key not in s:
                 errors.append(f'coverage.yaml: a session has no {key}')
+        d = str(s.get('date'))
+        if d in seen:
+            errors.append(f'coverage.yaml: {d} is listed twice; one entry per day')
+        seen.add(d)
+        for f in s.get('files') or []:
+            if session_files.session_date(str(f).split('/')[0]) != d:
+                errors.append(f'coverage.yaml: {f} is not in the {d} folder')
         for tid in s.get('topics') or []:
             if tid not in topics:
-                errors.append(f'coverage.yaml: session {s.get("file")} lists unknown topic {tid}')
+                errors.append(f'coverage.yaml: session {d} lists unknown topic {tid}')
     return errors
+
+
+def meetings(files):
+    """How many meetings a day's files record: one per Gemini document (.docx), or one for a
+    day that only has typed notes."""
+    return sum(str(f).lower().endswith('.docx') for f in files) or (1 if files else 0)
 
 
 def nice_date(iso):
@@ -98,7 +112,7 @@ def collect(syllabus, coverage, notes=None, handbook=ROOT / 'handbook'):
     for s in sorted(coverage['sessions'], key=lambda s: str(s['date'])):
         new = [t for t in s['topics'] if t not in seen]
         seen.update(s['topics'])
-        sessions.append({**s, 'date': str(s['date']), 'new': new})
+        sessions.append({**s, 'date': str(s['date']), 'new': new, 'meetings': meetings(s.get('files') or [])})
     waiting = session_files.pending(notes, coverage) if notes else []
     current = None
     if covered:
@@ -201,13 +215,14 @@ def render_curve(data, ws):
             dots += f'<span class="dot start" style="{style}"></span>'
             continue
         new, is_last = len(s['new']), i == n - 1
-        tip = f'{nice_date(s["date"])}: {len(s["topics"])} topics, {new} new. {total} in total.'
+        two = f'{s["meetings"]} sessions, ' if s['meetings'] > 1 else ''
+        tip = f'{nice_date(s["date"])}: {two}{len(s["topics"])} topics, {new} new. {total} in total.'
         mark = f'{total} topics' if is_last else (f'+{new}' if new else '')
         side = ' last' if is_last else ' r' if xs[i] > 60 else ' l' if xs[i] < 25 else ''  # keep tooltips inside the chart
         dots += (f'<span class="dot{side}" style="{style}" tabindex="0" aria-label="{esc(tip)}">'
                  f'<i>{esc(mark)}</i><span class="tip">{esc(tip)}</span></span>')
     goal = f'Course {target[0]} complete · {target[1]}'
-    return (f'<div class="plot" role="img" aria-label="Learning curve: {done} topics covered after {len(data["sessions"])} sessions">'
+    return (f'<div class="plot" role="img" aria-label="Learning curve: {done} topics covered after {len(data["sessions"])} study days">'
             f'{svg}{ylabels}{xlabels}<span class="tgl" style="bottom:{100 * target[1] / ymax:.2f}%">{esc(goal)}</span>{dots}</div>')
 
 
@@ -228,7 +243,7 @@ def render_dashboard(syllabus, data, built):
         pills.append(f'<span class="pill">Started {esc(nice_date(first["date"]))}</span>')
     if data['waiting']:
         k = len(data['waiting'])
-        pills.append(f'<span class="pill wait"><i></i>{k} new {"session" if k == 1 else "sessions"} being written up</span>')
+        pills.append(f'<span class="pill wait"><i></i>Notes from {k} {"day" if k == 1 else "days"} being written up</span>')
     pills.append('<span class="pill"><i></i>Auto-updating</span>')
 
     groups = []
@@ -244,12 +259,14 @@ def render_dashboard(syllabus, data, built):
                         f'<span class="clip"><span class="fill" style="width:{wpct}%"></span></span><span class="sl">W{w["wn"]}</span>{here}</a>')
         groups.append(f'<div class="cg" style="flex:{sum(w["total"] for w in cw)}"><span class="cl">Course {ci}</span><div class="segs">{"".join(segs)}</div></div>')
 
-    sessions_note = f'Latest on {nice_date(last["date"])}' if last else 'None yet'
-    n_sessions = len(data['sessions'])
+    n_sessions = sum(s['meetings'] for s in data['sessions'])
+    days = len(data['sessions'])
+    sessions_note = f'On {days} {"day" if days == 1 else "days"}, latest {nice_date(last["date"])}' if last else 'None yet'
     if data['waiting']:
+        known = {s['date']: set(s.get('files') or []) for s in data['sessions']}
+        n_sessions += sum(meetings(set(fs) - known.get(d, set())) for d, fs in data['waiting'])
         k = len(data['waiting'])
-        n_sessions += k
-        sessions_note = f'{k} new {"session" if k == 1 else "sessions"} being written up'
+        sessions_note = f'Notes from {k} {"day" if k == 1 else "days"} being written up'
     stats = [
         ('topics', data['done'], f'of {data["total"]}', 'topics covered',
          f'+{len(last["new"])} in the latest session' if last else 'None yet'),
@@ -270,7 +287,7 @@ def render_dashboard(syllabus, data, built):
     else:
         latest = '<p class="eyebrow">Latest session</p><h3>None yet</h3>'
     if data['waiting']:
-        d = data['waiting'][-1][1]
+        d = data['waiting'][-1][0]
         latest = (f'<p class="pill wait" style="color:var(--ink);background:var(--panel2);border-color:var(--rule);margin:0 0 16px;align-self:flex-start">'
                   f'<i></i>Notes from {esc(nice_date(d))} received</p>') + latest
 
@@ -323,12 +340,16 @@ def render_dashboard(syllabus, data, built):
                       f'<h3 class="ptitle">Course {ci}: {esc(course["title"])}</h3><div class="cards">{"".join(cards)}</div></div>')
 
     timeline = []
-    for f, d in reversed(data['waiting']):
+    written = {s['date'] for s in data['sessions']}
+    for d, fs in reversed(data['waiting']):
+        what = 'More notes received for this day' if d in written else 'Notes received'
         timeline.append(f'<li class="wait"><span class="node"></span><time datetime="{esc(d)}">{esc(nice_date(d))}</time>'
-                        f'<p>Notes received. The write-up is on its way.</p></li>')
+                        f'<p>{what}. The write-up is on its way.</p></li>')
     for s in reversed(data['sessions']):
         new = len(s['new'])
         badge = f'<span class="badge">+{new} new</span>' if new else ''
+        if s['meetings'] > 1:
+            badge += f'<span class="badge two">{s["meetings"]} sessions</span>'
         timeline.append(f'<li><span class="node"></span><time datetime="{esc(s["date"])}">{esc(nice_date(s["date"]))}</time>{badge}'
                         f'{topic_chips(s["topics"], data, set(s["new"]))}</li>')
     if timeline:
@@ -440,7 +461,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     notes = args.notes if args.notes and Path(args.notes).is_dir() else None
     data = build(args.out, notes)
-    print(f'Built {args.out}: {data["done"]} of {data["total"]} topics, {len(data["sessions"])} sessions, '
+    print(f'Built {args.out}: {data["done"]} of {data["total"]} topics, {sum(x["meetings"] for x in data["sessions"])} sessions on {len(data["sessions"])} days, '
           f'{len(data["waiting"])} waiting, {data["pages"]} handbook pages')
     if args.lab:
         names = build_lab(args.out)

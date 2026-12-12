@@ -63,7 +63,8 @@ class Notebooks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             names = notebooks.build(tmp)
             for page in sorted((ROOT / 'handbook').glob('c*w*.html')):
-                blocks = page.read_text().count('<pre><code>')
+                html_ = page.read_text()
+                blocks = html_.count('<pre><code>') + html_.count('<pre data-run="colab"><code>')
                 if not blocks:
                     continue
                 self.assertIn(page.stem + '.ipynb', names)
@@ -79,11 +80,111 @@ class Notebooks(unittest.TestCase):
             self.assertIn('<a href="../lab/tree/">Notebooks</a>', page.read_text(), page.name)
 
 
+class Figures(unittest.TestCase):
+    """Every data-fig spec on a page parses, and every formula in it only uses names the
+    figure knows (the same rules as the compiler in handbook/assets/figures.js)."""
+
+    FN = {'exp', 'log', 'ln', 'log10', 'sqrt', 'abs', 'sin', 'cos', 'tan', 'tanh', 'min', 'max', 'pow',
+          'floor', 'round', 'sign', 'sigmoid', 'relu', 'clip', 'step'}
+    TOKEN = re.compile(r'\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z_0-9]*)|(\*\*|[-+*/^(),]))')
+    SPEC = re.compile(r'<div class="pane[^"]*" data-fig="(\w+)">\s*<script type="application/json">(.*?)</script>', re.S)
+
+    def check_formula(self, where, src, names, cols):
+        src, at, ids, depth, summing = str(src), 0, [], 0, []
+        while src[at:].strip():
+            m = self.TOKEN.match(src, at)
+            self.assertIsNotNone(m, f'{where}: can\'t read "{src}" at "{src[at:at + 12]}"')
+            at = m.end()
+            if m[3] == '(':
+                depth += 1
+            elif m[3] == ')':
+                depth -= 1
+                if summing and depth < summing[-1]:
+                    summing.pop()
+            if m[2]:
+                nxt = src[at:].lstrip()[:1]
+                if nxt == '(':
+                    if m[2] in ('sum', 'mean'):
+                        self.assertTrue(cols, f'{where}: {m[2]}() needs "data"')
+                        summing.append(depth + 1)
+                    else:
+                        self.assertIn(m[2], self.FN, f'{where}: unknown function {m[2]}() in "{src}"')
+                elif m[2] not in names and m[2] not in ('pi', 'e'):
+                    self.assertTrue(summing and m[2] in cols, f'{where}: unknown name "{m[2]}" in "{src}"')
+        self.assertEqual(depth, 0, f'{where}: brackets don\'t match in "{src}"')
+
+    def test_specs_and_formulas(self):
+        for page in sorted((ROOT / 'handbook').glob('*.html')):
+            text = page.read_text()
+            found = self.SPEC.findall(text)
+            self.assertEqual(len(found), text.count('data-fig="'), f'{page.name}: a figure is not in the expected form')
+            for k, (kind, raw) in enumerate(found, 1):
+                where = f'{page.name} figure {k}'
+                self.assertIn(kind, ('2d', '3d', 'net'), where)
+                spec = json.loads(raw)
+                self.assertTrue(spec.get('alt'), f'{where}: needs "alt"')
+                if kind == 'net':
+                    layers = spec['layers']
+                    for i, w in enumerate(spec.get('weights') or [], 1):
+                        self.assertEqual(len(w['W']), layers[i]['units'], f'{where}: W of layer {i}')
+                        self.assertTrue(all(len(r) == layers[i - 1]['units'] for r in w['W']), f'{where}: W of layer {i}')
+                        self.assertEqual(len(w['b']), layers[i]['units'], f'{where}: b of layer {i}')
+                    continue
+                cols = set(spec.get('data') or {})
+                if cols:
+                    self.assertEqual(len({len(v) for v in spec['data'].values()}), 1, f'{where}: data columns differ in length')
+                names = {spec.get('x', {}).get('var', 'x'), 'm'} | {p['name'] for p in spec.get('params') or []}
+                plane = names | {spec.get('y', {}).get('var', 'y')}
+                forms = []
+                if kind == '3d':
+                    forms += [(s['f'], plane) for s in spec.get('surfaces') or [{'f': spec.get('f')}]]
+                    for c in spec.get('curves') or []:
+                        forms += [(c['x'], names | plane | {'t'}), (c['y'], names | plane | {'t'})]
+                        if c.get('z') not in (None, 'surface', 'floor'):
+                            forms.append((c['z'], plane | {'t'}))
+                else:
+                    for c in spec.get('curves') or []:
+                        forms += [(c['x'], names | {'t'}), (c['y'], names | {'t'})] if 't' in c else [(c['f'], names)]
+                    for key in ('field', 'contours'):
+                        if spec.get(key):
+                            forms.append((spec[key]['f'], plane))
+                    for ln in spec.get('lines') or []:
+                        forms += [(ln[k], names) for k in ('x', 'y') if k in ln]
+                forms += [(r['f'], names) for r in spec.get('readout') or []]
+                for src, nm in forms:
+                    self.check_formula(where, src, nm, cols)
+                pts = spec.get('points') or []
+                for ps in pts if isinstance(pts, list) else [pts]:
+                    if 'data' in ps:
+                        for col in ps['data'].values():
+                            self.assertIn(col, cols, f'{where}: points use unknown column {col}')
+
+
 class SessionFiles(unittest.TestCase):
     def test_dates_from_file_names(self):
         self.assertEqual(sessions.session_date('2026-12-09.docx'), '2026-12-09')
         self.assertEqual(sessions.session_date('Meeting started 2026_12_09 10_30 EST - Notes by Gemini.docx'), '2026-12-09')
         self.assertIsNone(sessions.session_date('notes.docx'))
+
+    def test_a_day_is_a_folder_and_late_files_reopen_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            day = Path(tmp, 'sessions', '2026-12-09')
+            day.mkdir(parents=True)
+            (day / 'a.txt').write_text('first meeting')
+            (day / 'b.md').write_text('second meeting')
+            (day / 'slides.png').write_bytes(b'')
+            Path(tmp, 'sessions', 'Meeting started 2026_12_11 10_00 EST.txt').write_text('loose file')
+            days = sessions.session_days(tmp)
+            self.assertEqual(days, [('2026-12-09', ['2026-12-09/a.txt', '2026-12-09/b.md']),
+                                    ('2026-12-11', ['Meeting started 2026_12_11 10_00 EST.txt'])])
+            done = {'sessions': [{'date': '2026-12-09', 'files': ['2026-12-09/a.txt', '2026-12-09/b.md']}]}
+            self.assertEqual([d for d, _ in sessions.pending(tmp, done)], ['2026-12-11'])
+            (day / 'c.txt').write_text('late notes')
+            self.assertEqual([d for d, _ in sessions.pending(tmp, done)], ['2026-12-09', '2026-12-11'])
+            out = sessions.extract_day(tmp, sessions.session_days(tmp)[0][1], Path(tmp, 'work'))
+            text = (out / 'notes.txt').read_text()
+            self.assertEqual(text.count('# FILE: '), 3)
+            self.assertIn('late notes', text)
 
 
 @unittest.skipUnless((NOTES / 'blocklist.txt').is_file(), 'needs the private notes repo')

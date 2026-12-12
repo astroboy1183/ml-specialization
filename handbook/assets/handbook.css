@@ -4,7 +4,7 @@
    COLOUR white / night ink, ultramarine for the model, vermilion for errors and cost
    TYPE Spectral 500 headings + Inter text
    LAYOUT one reading column with quiz notes in the margin; stacks below 1000px */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--muted:light-dark(#575b66,#a7aabb);--rule:light-dark(#e2e4eb,#272b40);--acc:light-dark(#1d2bd8,#8f9cff);--soft:light-dark(#eef0ff,#161a3a);--err:light-dark(#c2370c,#ff8b5e);--panel:light-dark(#f5f6f9,#14162a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--muted:light-dark(#575b66,#a7aabb);--rule:light-dark(#e2e4eb,#272b40);--acc:light-dark(#1d2bd8,#8f9cff);--soft:light-dark(#eef0ff,#161a3a);--err:light-dark(#c2370c,#ff8b5e);--panel:light-dark(#f5f6f9,#14162a);--alt:light-dark(#0b7a55,#4fd1a1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -115,3 +115,16 @@ footer{padding:28px max(5vw,16px);color:var(--muted);font-size:14px}
 .topbar .home{font:600 16px Spectral,serif;color:var(--ink);margin-right:auto}
 .pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:24px max(5vw,16px);border-top:1px solid var(--rule)}
 .pager a{color:var(--acc);font-weight:500}
+
+/* Declarative figures (assets/figures.js) */
+.ctl{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin:4px 0}
+.ctl label{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600}
+.ctl input[type=range]{width:min(200px,46vw);height:36px}
+.ctl output{font:500 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-width:4.2em;font-variant-numeric:tabular-nums}
+.pane .read{margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted);margin:4px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:7px;vertical-align:3px}
+.fig.net{min-height:300px}
+.pane>.warn{color:var(--err)}
+.run .dl{font-size:14px}
+pre[data-run=colab]+.run .st{color:var(--muted)}

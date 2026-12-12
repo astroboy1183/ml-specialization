@@ -15,13 +15,18 @@ Study notes and progress for Andrew Ng's
 
 ## How it updates
 
-1. After each study session, its notes (a Google Meet "Notes by Gemini" document) are
-   pushed to a private notes repository.
+1. After each study day, its notes (the Google Meet "Notes by Gemini" document of each
+   meeting, plus any other notes) go into that day's folder, `sessions/YYYY-MM-DD/`, in a
+   private notes repository, and are pushed.
 2. That repository sends a `notes-updated` event here. [`write-handbook.yml`](.github/workflows/write-handbook.yml)
-   finds the sessions that aren't written up yet. Claude Code writes them up following
+   finds the days that aren't written up yet, or that gained files since. Claude Code writes them up following
    [`HANDBOOK_WRITING.md`](HANDBOOK_WRITING.md), and the workflow opens a pull request.
-3. Merging the pull request runs [`deploy.yml`](.github/workflows/deploy.yml): tests, the
-   build, and publication to GitHub Pages. A daily scheduled run is a fallback.
+   Meanwhile [`deploy.yml`](.github/workflows/deploy.yml) rebuilds the dashboard, which shows
+   the day as being written up.
+3. If the tests pass (including the privacy check), the workflow merges the pull request and
+   deploys: the new topics are ticked on the dashboard and the handbook pages go live. To
+   review each write-up first, set the repository variable `HANDBOOK_REVIEW` to `true`; the
+   pull request then waits for you. A daily scheduled run is a fallback.
 
 The raw notes stay private: they contain conversation and personal details. Only the
 written-up handbook is published, and a test checks it against a list of names that must
@@ -32,13 +37,14 @@ never appear.
 | Path | What it is |
 |---|---|
 | `syllabus.yaml` | Every course, week and topic, with stable ids |
-| `coverage.yaml` | Which topics the handbook explains (topic id → page#section), and which sessions it was written from |
+| `coverage.yaml` | Which topics the handbook explains (topic id → page#section), and which study days (and their files) it was written from |
 | `handbook/` | The week pages (`c1w1.html`, …), the contents-page template, and shared CSS, JS and the Python worker |
+| `handbook/assets/figures.js` | Draws the interactive figures (3D surfaces, 2D plots, network diagrams) from JSON specs written in the pages; [`FIGURES.md`](FIGURES.md) documents the spec |
 | `dashboard/template.html` | The dashboard page; `build/build.py` fills it in |
 | `build/build.py` | Builds `site/`: the dashboard at the root and the handbook under `handbook/`; with `--lab`, also the notebooks and JupyterLite under `lab/` |
 | `build/notebooks.py` | Turns each week page's code blocks into a notebook, so the handbook stays the only source |
-| `tools/sessions.py` | Finds session files in the notes repo and extracts their text and slides |
-| `tests/` | Checks that the syllabus, coverage and pages agree, and the privacy check |
+| `tools/sessions.py` | Finds the study days in the notes repo and extracts each day's text and slides |
+| `tests/` | Checks that the syllabus, coverage and pages agree, that every figure spec and code block is valid, and the privacy check |
 
 ## Build locally
 
