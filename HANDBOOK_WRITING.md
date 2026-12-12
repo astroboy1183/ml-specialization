@@ -84,11 +84,26 @@ Copy the structure of `handbook/c1w1.html` and `handbook/c1w2.html` exactly: the
 `<head>`, top bar, hero, section nav, footer and scripts. Use only the CSS classes that
 already exist in `handbook/assets/handbook.css`.
 
+The look and the navigation come from that structure. `handbook.css` and `handbook.js`
+turn the section nav into a side rail (or a "Sections" menu on smaller screens) that
+follows the reader, and add the reading-progress bar, search, the display settings
+(theme, text size, coloured symbols) and the symbol key. So keep the markup as it is in
+the existing pages, and don't add navigation, styles or scripts of your own. The `<head>`
+loads the fonts and applies the reader's display settings before the page draws: copy it
+unchanged. Search indexes every section's heading and text, so a clear `<h2>` helps
+readers find the section.
+
 - One `<section class="band" id="short-id">` per topic, with a `.main` column and a
   `.side` aside holding two or three "Check yourself" questions in `<details>`.
 - Explain simply, then precisely. Give every idea at least one worked example in a
   `<div class="ex">` with real numbers.
 - Write formulas in KaTeX: `\( … \)` inline, `\[ … \]` in a `<div class="box eq">`.
+- The page gives the model's symbols one colour each, everywhere: \(w\) (weights),
+  \(b\) (bias), \(x\) (inputs) and \(\alpha\) (learning rate), including bold and
+  vector forms (`\mathbf{w}`, `\vec{x}`) and capitals (`W`, `X`). This works only on
+  KaTeX, so write these symbols as `\(w\)` in running text too, not as plain letters.
+  Don't use these letters for anything else; pick another letter for a counter or a
+  constant.
 - Tables go in `<div class="tbl">`.
 - Code goes in `<pre><code>…</code></pre>` (escape `<`, `>` and `&`). Each block must run
   on its own: import what it needs, define its data, and `print` its results. The page
@@ -110,6 +125,11 @@ already exist in `handbook/assets/handbook.css`.
 - Figures are written in the page as `data-fig` specs (`FIGURES.md`). Don't edit
   `handbook/assets/`; if a figure needs something the spec can't do, choose a different
   figure.
+- Where the order of events is the point (gradient descent taking its steps, forward
+  propagation layer by layer), a figure can be stepped through: the reader clicks through
+  numbered steps and the figure changes with each one ("Step-through figures" in
+  `FIGURES.md`). Use it sparingly, at most once or twice a page. An ordinary figure with
+  sliders is the default.
 
 ## Before you finish
 
@@ -122,5 +142,5 @@ python build/build.py --out site --notes notes
 
 The tests check that every link in `coverage.yaml` reaches a real section, that ids are
 unique, that every figure spec parses and its formulas only use names it knows, that every
-code block is valid Python, and (when the notes repo is checked out) that no name from its
+step-through only sets things its figure has, that every code block is valid Python, and (when the notes repo is checked out) that no name from its
 `blocklist.txt` appears anywhere in the handbook.

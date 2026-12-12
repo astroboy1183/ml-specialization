@@ -123,8 +123,41 @@ regions, contour maps).
   negative weights, and **Next layer** steps through forward propagation one layer at a time.
   A single output unit is thresholded at 0.5 unless `"threshold": false`.
 
+## Step-through figures
+
+For a few figures the order of events is the point: gradient descent taking its steps,
+forward propagation layer by layer. Wrap the figure in `<div class="steps">` and follow it
+with a list of steps. The page shows one step at a time, with numbered dots and
+Previous / Next buttons, and sets the figure to each step's state:
+
+```html
+<div class="steps">
+<div class="pane f3" data-fig="3d">
+<script type="application/json">{ ...spec with "descent"... }</script>
+<small>Caption.</small></div>
+<ol>
+<li data-show='{"k":0}'><b>Where it starts.</b> What the reader sees now, and why.</li>
+<li data-show='{"k":5}'><b>The first steps.</b> …</li>
+<li data-show='{"k":"all"}'><b>Where it ends.</b> …</li>
+</ol>
+</div>
+```
+
+- Each `<li>` starts with a short title in `<b>` (no maths in the title), then one or two
+  sentences. Give at least two steps.
+- `data-show` is JSON in single quotes. It can set:
+  - `k`: how many descent steps are drawn (a number, or `"all"`); the spec needs `descent`.
+    The figure animates forward between steps;
+  - `layer`: how far forward propagation has run, from 0 (the input) to the output layer,
+    or `"all"`; network figures only;
+  - any slider in `params`, by name: `{"lam": 5}`.
+- In a step-through, the figure's own Roll downhill / Reset and Next layer buttons are
+  hidden: the steps drive it. Sliders and dragging still work.
+- Work out every number a step quotes by running Python first.
+
 ## Checking a figure
 
-`python -m unittest discover -s tests` parses every spec and checks every formula's names.
+`python -m unittest discover -s tests` parses every spec, checks every formula's names, and
+checks that every step-through only sets things its figure has.
 Then open the page (`python build/build.py --out site`, serve `site/`) and look at it: the
 figure should make its point without the caption, and the caption should say what to try.

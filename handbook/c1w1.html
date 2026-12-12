@@ -6,10 +6,11 @@
 <title>Course 1, Week 1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="assets/handbook.css">
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>try{const d=document.documentElement,g=k=>localStorage.getItem(k),t=g('mls-theme');if(t)d.dataset.theme=t;if(g('mls-text')==='lg')d.classList.add('text-lg');if(g('mls-sym')==='off')d.classList.add('no-sym')}catch(e){}
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a><a href="../lab/tree/">Notebooks</a></div>
@@ -285,9 +286,17 @@ compute_cost(np.array([1, 2, 3]), np.array([1, 2, 3]), 0.5, 0)   # 0.583...</cod
 </ol>
 <div class="ex"><b>The hill analogy.</b> Picture the J surface as a hilly park or golf course, where hills are high cost and valleys are low cost. Standing on a hill, you turn all the way round and ask: if I take one tiny baby step, which direction takes me downhill fastest? That is the direction of <b>steepest descent</b>. Take the step, look around again, step again, and so on until you reach the bottom of a valley, a <b>local minimum</b>.</div>
 <p>Start a couple of steps to the right and you may end up in a <b>different valley</b>. On a bumpy surface, the local minimum you reach depends on where you start, and you won’t cross over into the other valley. Neural network costs can look like this. Linear regression’s squared error cost is always a single bowl, so it doesn’t have this problem.</p>
+<div class="steps">
 <div class="pane f3" data-fig="3d">
 <script type="application/json">{"alt": "A bumpy 3D cost surface with two valleys", "x": {"var": "w", "label": "w", "range": [-2, 2]}, "y": {"var": "b", "label": "b", "range": [-2, 2]}, "z": {"label": "J(w,b)", "range": [0.2, 2.7]}, "N": 40, "view": {"yaw": 0.75, "pitch": 0.62}, "surfaces": [{"f": "1.6 + 0.12*(w^2 + b^2) - 1.5*exp(-((w+1)^2 + (b-0.5)^2)/(2*0.5^2)) - 1.2*exp(-((w-1.05)^2 + (b+0.55)^2)/(2*0.45^2)) + 1.0*exp(-((w-0.05)^2 + (b+0.05)^2)/(2*0.42^2)) + 0.7*exp(-((w-0.4)^2 + (b-1.35)^2)/(2*0.4^2)) + 0.6*exp(-((w+0.7)^2 + (b+1.3)^2)/(2*0.45^2))", "levels": [0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4]}], "descent": [{"from": [0.05, 0.35], "alpha": 0.08, "steps": 300, "label": "A"}, {"from": [0.25, 0.25], "alpha": 0.08, "steps": 300, "label": "B", "color": "err"}], "descentLabel": "Roll from A and B"}</script>
-<small>A bumpy cost surface of the kind a neural network can have (not linear regression). Start A (w = 0.05, b = 0.35) and start B (w = 0.25, b = 0.25) are almost side by side on the central hill. Roll both and see where each one stops: A reaches the lowest valley, B a different, higher one.</small></div>
+<small>A bumpy cost surface of the kind a neural network can have (not linear regression). Step through the descent below, and drag the surface to look at it from another side.</small></div>
+<ol>
+<li data-show='{"k":0}'><b>Two starts, side by side.</b> Start A (w = 0.05, b = 0.35) and start B (w = 0.25, b = 0.25) sit almost next to each other on the central hill.</li>
+<li data-show='{"k":4}'><b>The first few steps.</b> Each start steps the steepest way downhill from where it stands. They stand on different slopes of the hill, so they set off in different directions.</li>
+<li data-show='{"k":40}'><b>Rolling down.</b> The steps get shorter as the ground flattens out towards the bottom of each valley.</li>
+<li data-show='{"k":"all"}'><b>Two different valleys.</b> A ends in the lowest valley and B in a different, higher one. Where gradient descent stops depends on where it starts: each one has found a local minimum.</li>
+</ol>
+</div>
 <h3>The update rule</h3>
 <div class="box eq">\[ w = w - \alpha\,\frac{\partial}{\partial w}J(w,b) \qquad\qquad b = b - \alpha\,\frac{\partial}{\partial b}J(w,b) \]</div>
 <ul>

@@ -6,10 +6,11 @@
 <title>Course 2, Week 1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="assets/handbook.css">
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>try{const d=document.documentElement,g=k=>localStorage.getItem(k),t=g('mls-theme');if(t)d.dataset.theme=t;if(g('mls-text')==='lg')d.classList.add('text-lg');if(g('mls-sym')==='off')d.classList.add('no-sym')}catch(e){}
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a><a href="../lab/tree/">Notebooks</a></div>
@@ -258,14 +259,17 @@ print("features in a 1000 x 1000 image:", 1000 * 1000)</code></pre>
 <div class="ex"><b>Example: how many parameters?</b> Each of the 25 units in layer 1 has one weight per pixel, 64, plus a bias: 25 × 64 + 25 = <b>1,625</b>. Each of the 15 units in layer 2 has one weight per unit of layer 1: 15 × 25 + 15 = <b>390</b>. The output unit has 15 weights and a bias: <b>16</b>. Forward propagation uses all 1,625 + 390 + 16 = <b>2,031</b> parameters to turn 64 pixels into one probability.</div>
 <h3>Watch it run</h3>
 <p>A 64 → 25 → 15 → 1 network is too big to draw, so the figure runs a smaller one with the same structure, 6 → 4 → 3 → 1, with made-up weights and six inputs on a 0-to-1 brightness scale: x = [0, 0.9, 1, 0.8, 0.1, 0].</p>
+<div class="steps">
 <div class="pane f3" data-fig="net">
-<script type="application/json">{"alt": "A small network with the shape of the digit classifier, 6 inputs, hidden layers of 4 and 3 units and one output, with made-up weights; Next layer steps through forward propagation", "height": 400, "layers": [{"label": "x", "units": 6, "caption": "6 of 64", "values": [0, 0.9, 1, 0.8, 0.1, 0]}, {"label": "a[1]", "units": 4, "act": "sigmoid", "caption": "4 of 25"}, {"label": "a[2]", "units": 3, "act": "sigmoid", "caption": "3 of 15"}, {"label": "a[3]", "units": 1, "act": "sigmoid", "caption": "output"}], "weights": [{"W": [[0.5, 2, 1.5, -1, -0.5, 0], [-1, 1, 2, 1, -1, -1], [1, -2, -1, 0.5, 1, 1], [0, 0.5, 1, 1.5, 0.5, -0.5]], "b": [-1, -1, 0.5, -1.5]}, {"W": [[2, 1.5, -2, 0.5], [-1, 1, 1.5, -0.5], [1, 2, -1, 1]], "b": [-1, 0, -1.5]}, {"W": [[2, -1.5, 2]], "b": [-1]}]}</script>
-<small>Forward propagation in a scaled-down digit network (6, 4, 3 and 1 units instead of 64, 25, 15 and 1; the weights are made up). Press <b>Next layer</b> repeatedly: layer 1 needs only x, layer 2 needs \(\vec{a}^{[1]}\), and layer 3 needs \(\vec{a}^{[2]}\), so the layers can only be computed in this order. The line under the buttons shows each unit’s z and activation. The output, 0.85, is above 0.5, so the prediction is 1.</small></div>
-<div class="tbl"><table><thead><tr><th>Step</th><th>Input</th><th>Output</th></tr></thead><tbody>
-<tr><td>Layer 1 (4 units)</td><td>x = [0, 0.9, 1, 0.8, 0.1, 0]</td><td>\(\vec{a}^{[1]}\) = [0.81, 0.93, 0.14, 0.77]</td></tr>
-<tr><td>Layer 2 (3 units)</td><td>\(\vec{a}^{[1]}\)</td><td>\(\vec{a}^{[2]}\) = [0.89, 0.49, 0.86]</td></tr>
-<tr><td>Layer 3 (1 unit)</td><td>\(\vec{a}^{[2]}\)</td><td>\(a^{[3]}\) = 0.85, so \(\hat{y}\) = 1</td></tr>
-</tbody></table></div>
+<script type="application/json">{"alt": "A small network with the shape of the digit classifier, 6 inputs, hidden layers of 4 and 3 units and one output, with made-up weights", "height": 400, "layers": [{"label": "x", "units": 6, "caption": "6 of 64", "values": [0, 0.9, 1, 0.8, 0.1, 0]}, {"label": "a[1]", "units": 4, "act": "sigmoid", "caption": "4 of 25"}, {"label": "a[2]", "units": 3, "act": "sigmoid", "caption": "3 of 15"}, {"label": "a[3]", "units": 1, "act": "sigmoid", "caption": "output"}], "weights": [{"W": [[0.5, 2, 1.5, -1, -0.5, 0], [-1, 1, 2, 1, -1, -1], [1, -2, -1, 0.5, 1, 1], [0, 0.5, 1, 1.5, 0.5, -0.5]], "b": [-1, -1, 0.5, -1.5]}, {"W": [[2, 1.5, -2, 0.5], [-1, 1, 1.5, -0.5], [1, 2, -1, 1]], "b": [-1, 0, -1.5]}, {"W": [[2, -1.5, 2]], "b": [-1]}]}</script>
+<small>Forward propagation in a scaled-down digit network: 6, 4, 3 and 1 units instead of 64, 25, 15 and 1, with made-up weights. The line under the network gives each unit’s z and activation.</small></div>
+<ol>
+<li data-show='{"layer":0}'><b>Start with the input.</b> Layer 0 is x = [0, 0.9, 1, 0.8, 0.1, 0], six brightness values between 0 and 1. Nothing else has been computed yet.</li>
+<li data-show='{"layer":1}'><b>Layer 1 needs only x.</b> Each of its 4 units computes g(w · x + b) with its own weights and bias, giving \(\vec{a}^{[1]}\) = [0.81, 0.93, 0.14, 0.77].</li>
+<li data-show='{"layer":2}'><b>Layer 2 needs layer 1’s output.</b> Its 3 units do the same with \(\vec{a}^{[1]}\) as their input: \(\vec{a}^{[2]}\) = [0.89, 0.49, 0.86].</li>
+<li data-show='{"layer":3}'><b>Layer 3 makes the prediction.</b> Its one unit turns \(\vec{a}^{[2]}\) into \(a^{[3]}\) = 0.85. That is at least 0.5, so \(\hat{y}\) = 1: the network says the image is a 1.</li>
+</ol>
+</div>
 <div class="ex"><b>One unit in full.</b> Unit 1 of layer 1 has \(\vec{w}^{[1]}_1\) = [0.5, 2, 1.5, −1, −0.5, 0] and \(b^{[1]}_1\) = −1. Then \(\vec{w}^{[1]}_1\cdot\vec{x}\) = 0 + 1.8 + 1.5 − 0.8 − 0.05 + 0 = 2.45, z = 2.45 − 1 = 1.45, and \(a^{[1]}_1\) = g(1.45) = <b>0.81</b>. Every other unit works the same way with its own parameters and the previous layer’s output.</div>
 </div>
 <aside class="side">

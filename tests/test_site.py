@@ -54,6 +54,15 @@ class Build(unittest.TestCase):
             self.assertNotIn('{{', dash)
             self.assertIn(f'{data["done"]} of {data["total"]} topics covered', dash)
             self.assertFalse((out / 'handbook' / 'index.template.html').exists())
+            docs = json.loads((out / 'handbook' / 'search.json').read_text())
+            pages = {d['p'] for d in docs}
+            self.assertEqual(pages, {w['page'] for w in data['weeks'] if w['page']})
+            for d in docs:
+                self.assertTrue(d['l'] and d['t'] and d['x'], d)
+                self.assertNotIn('\\(', d['x'], f'{d["p"]}#{d["id"]}: maths source left in the search text')
+            contents = (out / 'handbook' / 'index.html').read_text()
+            for d in docs:
+                self.assertIn(f'href="{d["p"]}#{d["id"]}"', contents, f'contents page has no link to {d["p"]}#{d["id"]}')
 
 
 class Notebooks(unittest.TestCase):
@@ -158,6 +167,37 @@ class Figures(unittest.TestCase):
                     if 'data' in ps:
                         for col in ps['data'].values():
                             self.assertIn(col, cols, f'{where}: points use unknown column {col}')
+
+
+class Steps(unittest.TestCase):
+    """Step-through figures: a .steps block holds one figure and a list of steps, and each
+    step's data-show only sets things that figure has (FIGURES.md, "Step-through figures")."""
+
+    BLOCK = re.compile(r'<div class="steps">\s*(<div class="pane[^"]*" data-fig="(\w+)">\s*<script type="application/json">(.*?)</script>.*?</div>)\s*<ol>(.*?)</ol>\s*</div>', re.S)
+
+    def test_steps(self):
+        for page in sorted((ROOT / 'handbook').glob('*.html')):
+            text = page.read_text()
+            blocks = self.BLOCK.findall(text)
+            self.assertEqual(len(blocks), text.count('class="steps"'), f'{page.name}: a .steps block is not in the expected form')
+            for k, (_, kind, raw, items) in enumerate(blocks, 1):
+                where = f'{page.name} step-through {k}'
+                spec = json.loads(raw)
+                shows = re.findall(r"<li data-show='(.*?)'>", items)
+                self.assertGreaterEqual(len(shows), 2, f'{where}: needs at least two steps')
+                self.assertEqual(len(shows), items.count('<li'), f'{where}: every step needs data-show')
+                params = {p['name'] for p in spec.get('params') or []}
+                for show in shows:
+                    state = json.loads(show)
+                    for key, val in state.items():
+                        if key == 'k':
+                            self.assertTrue(spec.get('descent'), f'{where}: "k" needs a figure with "descent"')
+                            self.assertTrue(val == 'all' or (isinstance(val, int) and val >= 0), f'{where}: k = {val}')
+                        elif key == 'layer':
+                            self.assertEqual(kind, 'net', f'{where}: "layer" is only for network figures')
+                            self.assertTrue(val == 'all' or 0 <= val < len(spec['layers']), f'{where}: layer = {val}')
+                        else:
+                            self.assertIn(key, params, f'{where}: "{key}" is not one of the figure\'s params')
 
 
 class SessionFiles(unittest.TestCase):

@@ -38,10 +38,10 @@ never appear.
 |---|---|
 | `syllabus.yaml` | Every course, week and topic, with stable ids |
 | `coverage.yaml` | Which topics the handbook explains (topic id → page#section), and which study days (and their files) it was written from |
-| `handbook/` | The week pages (`c1w1.html`, …), the contents-page template, and shared CSS, JS and the Python worker |
+| `handbook/` | The week pages (`c1w1.html`, …), the contents-page template, and shared CSS, JS and the Python worker. `handbook.css` and `handbook.js` add the reading layout to every page: section rail or menu, progress bar, search, display settings (theme, text size, coloured symbols) and step-through figures |
 | `handbook/assets/figures.js` | Draws the interactive figures (3D surfaces, 2D plots, network diagrams) from JSON specs written in the pages; [`FIGURES.md`](FIGURES.md) documents the spec |
 | `dashboard/template.html` | The dashboard page; `build/build.py` fills it in |
-| `build/build.py` | Builds `site/`: the dashboard at the root and the handbook under `handbook/`; with `--lab`, also the notebooks and JupyterLite under `lab/` |
+| `build/build.py` | Builds `site/`: the dashboard at the root and the handbook under `handbook/` (the contents page with a card per week, and `search.json`, the search index); with `--lab`, also the notebooks and JupyterLite under `lab/` |
 | `build/notebooks.py` | Turns each week page's code blocks into a notebook, so the handbook stays the only source |
 | `tools/sessions.py` | Finds the study days in the notes repo and extracts each day's text and slides |
 | `tests/` | Checks that the syllabus, coverage and pages agree, that every figure spec and code block is valid, and the privacy check |

@@ -6,17 +6,24 @@
 <title>ML Specialization handbook</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="assets/handbook.css">
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>try{const d=document.documentElement,g=k=>localStorage.getItem(k),t=g('mls-theme');if(t)d.dataset.theme=t;if(g('mls-text')==='lg')d.classList.add('text-lg');if(g('mls-sym')==='off')d.classList.add('no-sym')}catch(e){}
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body class="toc">
 <div class="topbar"><a class="home" href="../">Machine Learning Specialization</a><a href="../">Dashboard</a><a href="./">Handbook</a><a href="../lab/tree/">Notebooks</a></div>
 <header class="band hero">
 <div class="wrap">
-<h1>Machine Learning Specialization: the handbook</h1>
-<p class="lede">Study notes for Andrew Ng’s Machine Learning Specialization (DeepLearning.AI and Stanford Online), one page per week. Each idea is explained once, with worked examples, interactive figures and Python you can run in the page. Pages appear as the study sessions reach each week.</p>
+<h1>The handbook</h1>
+<p class="lede">Study notes for Andrew Ng’s Machine Learning Specialization (DeepLearning.AI and Stanford Online). There is one page per week, written up after each study session, with worked examples, figures you can move and Python you can run in the page.</p>
+<div class="actions"><a id="resume" href="#contents" hidden>Continue reading</a><button type="button" id="find">Search the handbook</button></div>
+<ul class="how">
+<li><b>Read</b>Each week is one page. The list of its sections stays beside you as you scroll, and the bar along the top shows how far through you are.</li>
+<li><b>Try</b>Turn the 3D figures, move the sliders and step through each algorithm to see what the formulas do.</li>
+<li><b>Practise</b>Every code block runs in your browser. Change it and press Run, or open the whole week as a notebook.</li>
+</ul>
 </div>
 </header>
 <main>

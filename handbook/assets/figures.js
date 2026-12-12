@@ -54,6 +54,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const fmt=(v,d=2)=>{if(v===Infinity)return'∞';if(v===-Infinity)return'−∞';if(!isFinite(v))return'–';const r=Math.abs(v)<0.5*10**-d?0:v;return(r<0?'−':'')+Math.abs(r).toFixed(d)};
 const tickf=v=>{const a=Math.abs(v);const s=a>=1000?String(Math.round(v)):a>=10?String(+v.toFixed(1)):String(+v.toFixed(2));return s.replace('-','−')};
 function ticks(a,b,n=5){const span=b-a;if(!(span>0))return[a];const s0=span/n,mag=10**Math.floor(Math.log10(s0)),e=s0/mag,st=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mag,t=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9*span;v+=st)t.push(+v.toFixed(10));return t}
+/* Step-through pages (.steps in handbook.js) drive a figure through pane.figSet(state). */
+function glide(from,to,setK,done){if(!isFinite(from)||from>to||reduce){done();return()=>{}}const t0=performance.now(),dur=Math.min(1600,50*(to-from));let id=0;const tick=now=>{const e=dur>0?Math.min(1,(now-t0)/dur):1;setK(Math.round(from+(to-from)*e));if(e<1)id=requestAnimationFrame(tick);else done()};id=requestAnimationFrame(tick);return()=>cancelAnimationFrame(id)}
+function setParams(o,P,parts){let ch=false;for(const k in o)if(k in P){P[k]=+o[k];const c=parts.inputs[k];if(c){c.r.value=o[k];c.out.textContent=fmt(P[k],c.d)}ch=true}return ch}
 const probes={};
 for(const k of ['acc','err','ink','muted','panel','soft','alt','rule','bg']){const sp=h('span');sp.style.cssText=`color:var(--${k});display:none`;document.body.appendChild(sp);probes[k]=sp}
 const C={};
@@ -71,9 +74,9 @@ function descend(f,v,xv,yv,from,alpha,steps,xr,yr){const p=[[from[0],from[1]]];l
 /* Sliders, buttons, readouts and the status line under a figure. */
 function controls(pane,spec,names,data,redraw){
  const P={};for(const p of spec.params||[]){P[p.name]=p.value??p.min;names.add(p.name)}
- const parts={bar:h('div','bar'),ctl:h('div','ctl'),read:h('div','read'),st:h('p','small')};
+ const parts={bar:h('div','bar'),ctl:h('div','ctl'),read:h('div','read'),st:h('p','small'),inputs:{}};
  parts.st.setAttribute('aria-live','polite');
- for(const p of spec.params||[]){const lab=h('label');const sp=h('span',null,p.label||p.name);const r=h('input');r.type='range';r.min=p.min;r.max=p.max;r.step=p.step??(p.max-p.min)/100;r.value=P[p.name];const out=h('output',null,fmt(P[p.name],p.digits??2));lab.append(sp,r,out);parts.ctl.append(lab);
+ for(const p of spec.params||[]){const lab=h('label');const sp=h('span',null,p.label||p.name);const r=h('input');r.type='range';r.min=p.min;r.max=p.max;r.step=p.step??(p.max-p.min)/100;r.value=P[p.name];const out=h('output',null,fmt(P[p.name],p.digits??2));lab.append(sp,r,out);parts.ctl.append(lab);parts.inputs[p.name]={r,out,d:p.digits??2};
   r.addEventListener('input',()=>{P[p.name]=+r.value;out.textContent=fmt(P[p.name],p.digits??2);redraw(true)})}
  const reads=(spec.readout||[]).map(r=>{const d=h('div');const b=h('b');d.append(document.createTextNode(r.label),b);parts.read.append(d);return{fn:compile(r.f,names,data),b,dg:r.digits??2}});
  parts.update=v=>{for(const r of reads){let x;try{x=r.fn(v)}catch(e){x=NaN}r.b.textContent=fmt(x,r.dg)}};
@@ -82,7 +85,7 @@ function controls(pane,spec,names,data,redraw){
 function place(pane,nodes){const cap=pane.querySelector(':scope > small');for(const n of nodes){if(!n)continue;if(n.classList&&(n.classList.contains('bar')||n.classList.contains('ctl')||n.classList.contains('read'))&&!n.childNodes.length)continue;cap?pane.insertBefore(n,cap):pane.append(n)}}
 
 /* ---------- 3D surfaces ---------- */
-function fig3d(pane,spec){
+function fig3d(pane,spec){const stepped=!!pane.closest('.steps');
  const xa=spec.x||{},ya=spec.y||{},za=spec.z||{},xv=xa.var||'x',yv=ya.var||'y',xr=xa.range||[-1,1],yr=ya.range||[-1,1];
  const data=spec.data||null,names=new Set([xv,yv,'m']);
  const box=h('div','fig3'),cv=h('canvas');cv.tabIndex=0;cv.setAttribute('role','img');cv.setAttribute('aria-label',(spec.alt||'Interactive 3D plot')+'. Drag or use the arrow keys to turn it.');box.append(cv);
@@ -112,7 +115,7 @@ function fig3d(pane,spec){
   const d=window.devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
   const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);
   const pc=Math.cos(st.pitch),ps=Math.sin(st.pitch),top=0.62*pc+1.55*ps,bot=0.55*pc+1.6*ps;s=Math.min((W-16)/3.2,(H-34)/(top+bot));cx=W/2;cy=24+s*top+((H-34)-s*(top+bot))/2;
-  ctx.font='13px Inter, sans-serif';ctx.textBaseline='middle';
+  ctx.font="13px 'IBM Plex Sans', sans-serif";ctx.textBaseline='middle';
   const fl=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([X,Y])=>proj(X,Y,-0.55));
   ctx.beginPath();fl.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=rgba(C.ink,0.035);ctx.fill();ctx.strokeStyle=rgba(C.muted,0.7);ctx.lineWidth=1;ctx.stroke();
   if(spec.floor&&surfaces[0].levels){ctx.beginPath();for(const L of surfaces[0].levels)for(const [a,b] of iso(G[0],N,N,L)){const p=proj(a[0]/N*2-1,a[1]/N*2-1,-0.55),q=proj(b[0]/N*2-1,b[1]/N*2-1,-0.55);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}ctx.strokeStyle=rgba(C.acc,0.55);ctx.lineWidth=1.1;ctx.stroke()}
@@ -149,11 +152,11 @@ function fig3d(pane,spec){
   for(const k of [0,0.5,1]){const px=proj(-1+2*k,ey*1.15,-0.55);label(ctx,tf(xr[0]+(xr[1]-xr[0])*k),px[0],px[1]);if(Math.abs(-1+2*k-ey)>0.01){const py=proj(ex*1.15,-1+2*k,-0.55);label(ctx,tf(yr[0]+(yr[1]-yr[0])*k),py[0],py[1])}}
   const lx=proj(0,ey*1.6,-0.55),ly=proj(ex*1.62,0,-0.55);label(ctx,xa.label||xv,lx[0],lx[1],rgba(C.ink));label(ctx,ya.label||yv,ly[0],ly[1],rgba(C.ink));if(upright)label(ctx,za.label||'z',a1[0],a1[1]-10,rgba(C.ink));
  }
- const status=()=>{if(!paths.length)return;if(K===0){parts.st.textContent='Press Roll downhill to run gradient descent.';return}if(K<Infinity&&paths.some(pa=>K<pa.p.length-1)){parts.st.textContent=`Step ${K}`;return}
+ const status=()=>{if(!paths.length)return;if(K===0){parts.st.textContent=stepped?'Before the first step.':'Press Roll downhill to run gradient descent.';return}if(K<Infinity&&paths.some(pa=>K<pa.p.length-1)){parts.st.textContent=`Step ${K}`;return}
   parts.st.textContent=paths.map(pa=>{const e=pa.p[pa.p.length-1],z=at(pa.k,e[0],e[1]);return`${pa.d.label?pa.d.label+': ':''}after ${pa.p.length-1} steps, ${xa.label||xv} = ${fmt(e[0])}, ${ya.label||yv} = ${fmt(e[1])}, ${za.label||'z'} = ${fmt(z,3)}.`}).join(' ')};
  redraw=(again)=>{grid();if(again&&desc.length){stopA();runPaths();K=desc.length?0:K}parts.update(v);status();draw()};
  grid();runPaths();
- if(desc.length){const go=h('button','primary',spec.descentLabel||'Roll downhill');go.type='button';const rs=h('button',null,'Reset');rs.type='button';parts.bar.append(go,rs);
+ if(desc.length&&!stepped){const go=h('button','primary',spec.descentLabel||'Roll downhill');go.type='button';const rs=h('button',null,'Reset');rs.type='button';parts.bar.append(go,rs);
   go.addEventListener('click',()=>{stopA();const len=Math.max(...paths.map(pa=>pa.p.length-1));stopA=animate(len,k=>{K=k;status();draw()},()=>{K=Infinity;status()})});
   rs.addEventListener('click',()=>{stopA();K=0;status();draw()})}
  if(spec.views!==false){const a=h('button',null,'Tilted view'),b=h('button',null,'View from above');a.type=b.type='button';a.setAttribute('aria-pressed','true');b.setAttribute('aria-pressed','false');
@@ -169,12 +172,15 @@ function fig3d(pane,spec){
  cv.addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowLeft')st.yaw-=0.15;else if(k==='ArrowRight')st.yaw+=0.15;else if(k==='ArrowUp')st.pitch=Math.min(Math.PI/2,st.pitch+0.1);else if(k==='ArrowDown')st.pitch=Math.max(0.1,st.pitch-0.1);else return;e.preventDefault();draw()});
  place(pane,[box,parts.bar,parts.ctl,parts.read,paths.length?parts.st:null]);
  parts.update(v);status();
+ pane.figSet=o=>{if(setParams(o,P,parts))redraw(true);
+  if('k' in o&&paths.length){const len=Math.max(...paths.map(pa=>pa.p.length-1)),all=o.k==='all',to=all?len:Math.min(len,+o.k||0);stopA();stopA=glide(K,to,k=>{K=k;status();draw()},()=>{K=all?Infinity:to;status();draw()})}};
+ pane.dispatchEvent(new Event('fig:ready'));
  new ResizeObserver(draw).observe(cv);
  return draw;
 }
 
 /* ---------- 2D plots ---------- */
-function fig2d(pane,spec){
+function fig2d(pane,spec){const stepped=!!pane.closest('.steps');
  const xa=spec.x||{},ya=spec.y||{},xv=xa.var||'x',yv=ya.var||'y',xr=xa.range||[0,1],yr=ya.range||[0,1];
  const data=spec.data||null,names=new Set([xv,'m']);
  const box=h('div','fig'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('role','img');svg.setAttribute('aria-label',spec.alt||'Interactive plot');box.append(svg);
@@ -228,21 +234,24 @@ function fig2d(pane,spec){
    if(p.label)s+=`<text x="${x+9}" y="${y-8}">${esc(p.label)}</text>`}
   svg.innerHTML=s;parts.update(v);
  }
- const status=()=>{if(!paths.length)return;if(K===0){parts.st.textContent='Press Run gradient descent.';return}if(paths.some(pa=>K<pa.p.length-1)){parts.st.textContent=`Step ${K}`;return}
+ const status=()=>{if(!paths.length)return;if(K===0){parts.st.textContent=stepped?'Before the first step.':'Press Run gradient descent.';return}if(paths.some(pa=>K<pa.p.length-1)){parts.st.textContent=`Step ${K}`;return}
   parts.st.textContent=paths.map(pa=>{const e=pa.p[pa.p.length-1];return`${pa.d.label?pa.d.label+': ':''}after ${pa.p.length-1} steps, ${xa.label||xv} = ${fmt(e[0])}, ${ya.label||yv} = ${fmt(e[1])}.`}).join(' ')};
  redraw=()=>{if(desc.length){stopA();runPaths();K=0}status();draw()};
- runPaths();if(desc.length){K=0;const go=h('button','primary',spec.descentLabel||'Run gradient descent');go.type='button';const rs=h('button',null,'Reset');rs.type='button';parts.bar.append(go,rs);
+ runPaths();if(desc.length)K=0;if(desc.length&&!stepped){const go=h('button','primary',spec.descentLabel||'Run gradient descent');go.type='button';const rs=h('button',null,'Reset');rs.type='button';parts.bar.append(go,rs);
   go.addEventListener('click',()=>{stopA();const len=Math.max(...paths.map(pa=>pa.p.length-1));stopA=animate(len,k=>{K=k;status();draw()},()=>{K=Infinity;status()})});
   rs.addEventListener('click',()=>{stopA();K=0;status();draw()})}
  const legend=curves.filter(c=>c.label);let lg=null;if(legend.length){lg=h('div','legend');for(const c of legend){const sp=h('span');sp.innerHTML=`<i style="background:var(--${esc(c.color||'acc')})"></i>${esc(c.label)}`;lg.append(sp)}}
  place(pane,[box,lg,parts.bar,parts.ctl,parts.read,paths.length?parts.st:null]);status();
+ pane.figSet=o=>{if(setParams(o,P,parts))redraw();
+  if('k' in o&&paths.length){const len=Math.max(...paths.map(pa=>pa.p.length-1)),all=o.k==='all',to=all?len:Math.min(len,+o.k||0);stopA();stopA=glide(K,to,k=>{K=k;status();draw()},()=>{K=all?Infinity:to;status();draw()})}};
+ pane.dispatchEvent(new Event('fig:ready'));
  new ResizeObserver(draw).observe(box);
  return draw;
 }
 
 /* ---------- neural network diagrams ---------- */
 const mctx=document.createElement('canvas').getContext('2d');
-function figNet(pane,spec){
+function figNet(pane,spec){const stepped=!!pane.closest('.steps');
  const L=spec.layers||[],box=h('div','fig net'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('role','img');svg.setAttribute('aria-label',spec.alt||'Neural network diagram');box.append(svg);
  if(spec.height)box.style.minHeight=spec.height+'px';
  const act={sigmoid:z=>1/(1+Math.exp(-z)),relu:z=>Math.max(0,z),linear:z=>z};
@@ -254,7 +263,7 @@ function figNet(pane,spec){
  function draw(){
   const Wd=box.clientWidth,H=box.clientHeight;if(!Wd||!H)return;
   const {A}=forward(),nL=L.length,maxU=Math.max(...L.map(l=>l.units)),top=26,bot=46;
-  const tw=t=>{mctx.font='13.5px Inter, sans-serif';return mctx.measureText(t).width};
+  const tw=t=>{mctx.font="13.5px 'IBM Plex Sans', sans-serif";return mctx.measureText(t).width};
   const longest=l=>Math.max(0,...(L[l]?.names||[]).map(tw));
   const gap=Math.min(70,(H-top-bot)/Math.max(1,maxU)),R=Math.min(22,gap*0.36);
   let padL=Math.max(R+10,R+18+longest(0)),padR=nL>1?Math.max(R+10,R+18+longest(nL-1)):padL;
@@ -270,11 +279,13 @@ function figNet(pane,spec){
    s+=`<text x="${xs[l]}" y="${H-24}" text-anchor="middle" style="fill:${rgba(C.ink)};font-weight:600">${esc(ly.label||'')}</text><text x="${xs[l]}" y="${H-7}" text-anchor="middle">${esc(ly.caption||(l===0?'input':l===nL-1?'output':'hidden'))}</text>`});
   svg.innerHTML=s;
  }
- const say=()=>{if(!W){parts.st.textContent='';return}const {A,Z}=forward(),nL=L.length;if(stage===Infinity||stage>=nL-1){const out=A[nL-1];parts.st.textContent=`Output: ${out.map(a=>fmt(a,3)).join(', ')}${L[nL-1].units===1&&spec.threshold!==false?(out[0]>=0.5?' ≥ 0.5, so the prediction is 1.':' < 0.5, so the prediction is 0.'):''}`;return}if(stage===0){parts.st.textContent='Layer 0 is the input x. Press Next layer to compute the next layer.';return}
+ const say=()=>{if(!W){parts.st.textContent='';return}const {A,Z}=forward(),nL=L.length;if(stage===Infinity||stage>=nL-1){const out=A[nL-1];parts.st.textContent=`Output: ${out.map(a=>fmt(a,3)).join(', ')}${L[nL-1].units===1&&spec.threshold!==false?(out[0]>=0.5?' ≥ 0.5, so the prediction is 1.':' < 0.5, so the prediction is 0.'):''}`;return}if(stage===0){parts.st.textContent=stepped?'Layer 0 is the input x. Nothing has been computed yet.':'Layer 0 is the input x. Press Next layer to compute the next layer.';return}
   const l=stage,g=L[l].act||'sigmoid';parts.st.textContent=`Layer ${l}: each unit j computes ${g}(w·a + b) from layer ${l-1}. `+Z[l].map((z,j)=>`unit ${j+1}: ${g}(${fmt(z)}) = ${fmt(A[l][j])}`).join('; ')+'.'};
- if(W){const nx=h('button','primary','Next layer'),rs=h('button',null,'Start again');nx.type=rs.type='button';parts.bar.append(nx,rs);
+ if(W&&!stepped){const nx=h('button','primary','Next layer'),rs=h('button',null,'Start again');nx.type=rs.type='button';parts.bar.append(nx,rs);
   nx.addEventListener('click',()=>{stage=stage===Infinity||stage>=L.length-1?0:stage+1;draw();say()});rs.addEventListener('click',()=>{stage=0;draw();say()})}
  place(pane,[box,parts.bar,parts.ctl,W?parts.st:null]);say();
+ pane.figSet=o=>{if('layer' in o){stage=o.layer==='all'?Infinity:Math.max(0,Math.min(L.length-1,+o.layer||0));draw();say()}};
+ pane.dispatchEvent(new Event('fig:ready'));
  new ResizeObserver(draw).observe(box);
  return draw;
 }

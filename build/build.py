@@ -11,12 +11,14 @@ so the notebooks run in the browser. It needs requirements-lab.txt.
 """
 import argparse
 import html
+import json
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from datetime import date
+from html.parser import HTMLParser
 from pathlib import Path
 
 import yaml
@@ -405,19 +407,90 @@ def render_dashboard(syllabus, data, built):
     return out
 
 
-# ---------- handbook contents page ----------
+# ---------- handbook contents page and search ----------
 
-def render_contents(syllabus, data):
+MATH = re.compile(r'\\\((.*?)\\\)|\\\[(.*?)\\\]', re.S)
+
+
+class PageText(HTMLParser):
+    """Each section of a week page: its id, heading and plain text (scripts and figure specs left out)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.sections, self.cur, self.skip, self.in_h2 = [], None, 0, False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ('script', 'style'):
+            self.skip += 1
+        elif tag == 'section' and a.get('id'):
+            self.cur = {'id': a['id'], 'h2': '', 'text': []}
+            self.sections.append(self.cur)
+        elif tag == 'h2' and self.cur is not None:
+            self.in_h2 = True
+
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style'):
+            self.skip -= 1
+        elif tag == 'h2':
+            self.in_h2 = False
+        elif tag == 'section':
+            self.cur = None
+
+    def handle_data(self, data):
+        if self.skip or self.cur is None:
+            return
+        if self.in_h2:
+            self.cur['h2'] += data
+        else:
+            self.cur['text'].append(data)
+
+
+def plain(text):
+    """Text without KaTeX sources, on one line."""
+    return re.sub(r'\s+', ' ', MATH.sub(' ', text)).strip()
+
+
+def page_sections(path):
+    """The (id, label) pairs of a week page's section list."""
+    nav = re.search(r'<nav aria-label="Sections">(.*?)</nav>', path.read_text(), re.S)
+    return re.findall(r'<a href="#([\w-]+)">(.*?)</a>', nav.group(1)) if nav else []
+
+
+def search_docs(data, handbook=ROOT / 'handbook'):
+    """One search entry per section of every written page (handbook/search.json)."""
+    docs = []
+    for w in data['weeks']:
+        if not w['page']:
+            continue
+        path = handbook / w['page']
+        labels = dict(page_sections(path))
+        parser = PageText()
+        parser.feed(path.read_text())
+        for sec in parser.sections:
+            docs.append({'p': w['page'], 'id': sec['id'], 'w': week_label(w),
+                         'l': html.unescape(labels.get(sec['id'], plain(sec['h2']))),
+                         't': plain(sec['h2']), 'x': plain(' '.join(sec['text']))[:6000]})
+    return docs
+
+
+def render_contents(syllabus, data, handbook=ROOT / 'handbook'):
     parts = []
     for ci, course in enumerate(syllabus['courses'], 1):
-        items = []
+        cards = []
         for w in (w for w in data['weeks'] if w['cn'] == ci):
-            label = f'Week {w["wn"]}: {esc(w["title"])}'
+            title = f'<span>Week {w["wn"]}</span>{esc(w["title"])}'
             if w['page']:
-                items.append(f'<li><a href="{w["page"]}">{label}</a> <span class="small">{w["done"]} of {w["total"]} topics</span></li>')
+                pct = round(100 * w['done'] / w['total']) if w['total'] else 0
+                secs = ''.join(f'<li><a href="{w["page"]}#{sid}">{label}</a></li>'
+                               for sid, label in page_sections(handbook / w['page']))
+                cards.append(f'<article class="week"><h3><a href="{w["page"]}">{title}</a></h3>'
+                             f'<div class="meter" role="img" aria-label="{w["done"]} of {w["total"]} topics written"><i style="width:{pct}%"></i></div>'
+                             f'<p class="small">{w["done"]} of {w["total"]} topics written</p><ol>{secs}</ol></article>')
             else:
-                items.append(f'<li class="small">{label}: not reached yet</li>')
-        parts.append(f'<h2>Course {ci}: {esc(course["title"])}</h2><ul>{"".join(items)}</ul>')
+                cards.append(f'<article class="week off"><h3>{title}</h3><p class="small">Not written yet: it appears when the study sessions reach this week.</p></article>')
+        parts.append(f'<div class="course"><span class="cn">Course {ci}</span><h2>{esc(course["title"])}</h2>'
+                     f'<div class="weeks">{"".join(cards)}</div></div>')
     return '\n'.join(parts)
 
 
@@ -433,6 +506,7 @@ def build(out, notes=None, built=None):
     shutil.copytree(ROOT / 'handbook', out / 'handbook', ignore=shutil.ignore_patterns('*.template.html'))
     template = (ROOT / 'handbook' / 'index.template.html').read_text()
     (out / 'handbook' / 'index.html').write_text(template.replace('<!--CONTENTS-->', render_contents(syllabus, data)))
+    (out / 'handbook' / 'search.json').write_text(json.dumps(search_docs(data), ensure_ascii=False, separators=(',', ':')))
     (out / 'index.html').write_text(render_dashboard(syllabus, data, built or date.today().isoformat()))
     (out / '.nojekyll').write_text('')
     return data
